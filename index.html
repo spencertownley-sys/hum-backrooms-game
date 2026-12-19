@@ -1,4 +1,4 @@
-<title>Hum Mood Prototype</title>
+<title>Hum</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -51,26 +51,56 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 .judge{margin:.5rem 0 0;padding-left:1.1rem;color:var(--muted);font-size:.88rem}
 .judge li{margin-bottom:.25rem}
 #status{margin:.6rem 0 0;font-family:var(--mono);font-size:.72rem;color:var(--muted);word-break:break-all}
+#pulse{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 36%,rgba(80,8,2,.5) 76%,rgba(30,0,0,.92) 100%)}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2.5s ease}
+#caption{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(560px,88%);text-align:center;pointer-events:none;opacity:0;transition:opacity 1.2s;font-family:var(--mono);font-size:.78rem;letter-spacing:.04em;color:var(--fg);background:rgba(0,0,0,.55);padding:.4rem .8rem}
+#notecard{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,90%);pointer-events:none;opacity:0;transition:opacity .8s;background:rgba(228,220,184,.93);color:#2a2410;padding:.8rem 1rem;font-family:var(--mono);font-size:.82rem;line-height:1.55}
+#notecard p{margin:0 0 .5rem}
+#notecard .mono{color:#6a5d28;font-size:.66rem}
+#exit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.84);padding:16px}
+#exit[hidden]{display:none}
+.stat{display:grid;grid-template-columns:5.5rem minmax(0,1fr) 3rem;gap:.6rem;align-items:center;margin:.45rem 0;font-size:.85rem;color:var(--muted)}
+.stat output{font-family:var(--mono);font-size:.75rem;text-align:right;color:var(--fg)}
+.bar{display:block;height:6px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+#nb{margin:.4rem 0 0;padding-left:1.2rem;font-size:.85rem;color:var(--fg)}
+#nb li{margin-bottom:.55rem}
+#dbgtxt{margin:.5rem 0 0;white-space:pre-wrap;text-transform:none;letter-spacing:0;line-height:1.5}
 @media (max-width:560px){#overlay{background:rgba(0,0,0,.4)}.ctl{grid-template-columns:6rem minmax(0,1fr) 2.4rem}}
 </style>
 
 <div id="stage">
   <canvas id="view"></canvas>
   <div class="vignette"></div>
+  <div id="pulse"></div>
   <canvas id="grain" width="480" height="270"></canvas>
-  <div id="hud" hidden><span class="mono">Esc pause and tune · F flashlight · Walk only, batteries keep the light alive</span></div>
+  <div id="fade"></div>
+  <div id="caption" aria-live="polite"></div>
+  <div id="notecard" aria-live="polite"></div>
+  <div id="hud" hidden><span class="mono">Esc pause and tune · F flashlight · N write in your notebook · Walk only, batteries keep the light alive</span></div>
   <div id="overlay">
     <div class="card" role="dialog" aria-label="Prototype controls">
-      <div class="mono">Hum · Phase 0 · Mood test</div>
-      <h1>Walk the hall</h1>
-      <p>One question: is walking through this empty office unsettling by itself? Walk for a few minutes with headphones on, then tune the lamp language below.</p>
+      <div class="mono">Hum · Phase 1a · Level 0 · Offices</div>
+      <h1>Find the stairwell</h1>
+      <p>An endless office. Somewhere in it is a stairwell whose door wants three voices: pick up the pages other wanderers left on the floor. Darkness wears your Grip down; steady light and writing in your notebook (N) bring it back. You are not alone out here. Headphones on.</p>
       <button id="enter" class="primary" type="button">Enter</button>
-      <p class="keys mono">WASD move · Mouse look · F flashlight · P pause · No running yet — that unlocks later in the game</p>
+      <p class="keys mono">WASD move · Mouse look · F flashlight · N write in notebook · P pause · No running yet — that unlocks later in the game</p>
       <ul class="judge">
         <li>Is the first 30 seconds uneasy before anything happens?</li>
         <li>Do you slow down on your own?</li>
         <li>Which lamp preset feels like the world you want?</li>
       </ul>
+      <details open>
+        <summary>Status</summary>
+        <div class="stat"><span>Grip</span><span class="bar"><i id="b-grip"></i></span><output id="s-grip"></output></div>
+        <div class="stat"><span>Hydration</span><span class="bar"><i id="b-hyd"></i></span><output id="s-hyd"></output></div>
+        <div class="stat"><span>Charge</span><span class="bar"><i id="b-chg"></i></span><output id="s-chg"></output></div>
+      </details>
+      <details open>
+        <summary>Notebook</summary>
+        <p id="nb-empty" class="mono">Empty. Pages left by other wanderers are lying on the floor.</p>
+        <ol id="nb"></ol>
+      </details>
       <details open>
         <summary>Tune the mood</summary>
         <div class="ctl"><label for="warm">Lamp color</label><input id="warm" type="range" min="0" max="1" step="0.01"><output id="o-warm"></output></div>
@@ -84,12 +114,24 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
           <button type="button" data-preset="rot">Rotting warm</button>
         </div>
         <div class="row">
-          <button type="button" id="scare">Test silhouette</button>
-          <button type="button" id="blackout">Test blackout</button>
+          <button type="button" id="scare">Test silhouette (dev)</button>
+          <button type="button" id="blackout">Test blackout (dev)</button>
           <button type="button" id="copy">Copy settings</button>
         </div>
       </details>
+      <details id="dbg">
+        <summary>Director and Occupant (dev)</summary>
+        <pre id="dbgtxt" class="mono"></pre>
+      </details>
       <p id="status" aria-live="polite"></p>
+    </div>
+  </div>
+  <div id="exit" hidden>
+    <div class="card" role="dialog" aria-label="Level exit">
+      <div class="mono">Level 0 · Offices</div>
+      <h1>Down</h1>
+      <p id="exit-text"></p>
+      <button id="exit-back" class="primary" type="button">Back to the hall</button>
     </div>
   </div>
 </div>
@@ -99,6 +141,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 (function(){
   var statusEl=document.getElementById('status');
   if(!window.THREE){statusEl.textContent='Three.js did not load. Check your connection and reload.';return;}
+  var capEl=document.getElementById('caption'), noteEl=document.getElementById('notecard'), pulseEl=document.getElementById('pulse'),
+      fadeEl=document.getElementById('fade'), grainEl=document.getElementById('grain'), exitEl=document.getElementById('exit');
 
   /* ---------- constants and settings ---------- */
   var S=4, H=3, CH=6, RAD=2;
@@ -117,14 +161,70 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     return (h>>>0)/4294967296;
   }
   function density(i,j){return 0.12+0.28*hash(Math.floor(i/5),Math.floor(j/5),99);}
-  function wallEast(i,j){ if(j===0&&i>=-1&&i<=7) return false; return hash(i,j,1)<density(i,j); }
-  function wallNorth(i,j){ if(i>=0&&i<=7&&(j===0||j===-1)) return true; return hash(i,j,2)<density(i,j); }
-  function pillar(i,j){ if(j>=-1&&j<=1&&i>=-1&&i<=9) return false; return hash(i,j,5)<0.05; }
-  function panelOn(i,j){ if(j===0&&i>=0&&i<=7) return i%2===1; return hash(i,j,7)>0.22; }
+
+  /* The stairwell: one cell (SI,SJ) with a six-cell lit lead-in hall running west from its door. Hand-placed landmark;
+     everything around it is still hash-driven. Its four edges are drawn by buildStair (concrete), not by the chunk walls. */
+  var SI=38, SJ=-13;
+  var SX0=SI*S, SX1=(SI+1)*S, SZ0=SJ*S, SZ1=(SJ+1)*S, SXC=(SX0+SX1)/2, SZC=(SZ0+SZ1)/2;
+  function inStair(i,j){return i===SI&&j===SJ;}
+  var STAIR_WALLS=[[SX1,SZC,0.2,S/2+0.2],[SXC,SZ1,S/2+0.2,0.2],[SXC,SZ0,S/2+0.2,0.2],[SX0,SZ0+0.5,0.2,0.5],[SX0,SZ1-0.5,0.2,0.5]];
+  var STAIR_DOOR=[SX0,SZC,0.1,1.0];
+
+  function wallEast(i,j){
+    if(j===0&&i>=-1&&i<=7) return false;
+    if(j===SJ&&i>=SI-6&&i<=SI) return false;
+    return hash(i,j,1)<density(i,j);
+  }
+  function wallNorth(i,j){
+    if(i>=0&&i<=7&&(j===0||j===-1)) return true;
+    if(j===SJ||j===SJ-1){
+      if(i>=SI-4&&i<=SI-1) return true;
+      if(i>=SI-6&&i<=SI-5) return false;
+      if(i===SI) return false;
+    }
+    return hash(i,j,2)<density(i,j);
+  }
+  function pillar(i,j){
+    if(j>=-1&&j<=1&&i>=-1&&i<=9) return false;
+    if(i>=SI-6&&i<=SI+1&&j>=SJ-1&&j<=SJ+2) return false;
+    return hash(i,j,5)<0.05;
+  }
+  function panelOn(i,j){
+    if(j===0&&i>=0&&i<=7) return i%2===1;
+    if(j===SJ&&i>=SI-3&&i<=SI) return true;
+    return hash(i,j,7)>0.22;
+  }
   function panelType(i,j){
     if(j===0&&i===5) return 2;
     if(j===0&&i===3) return 1;
+    if(j===SJ&&i>=SI-3&&i<=SI) return 0;
     var h=hash(i,j,8); return h<0.72?0:(h<0.9?1:2);
+  }
+
+  /* Floor pickups, one per cell at most. Partition of a single hash keeps batteries exactly where they were in Phase 0. */
+  var NOTES=[
+    "If you are reading this, you walked in a straight line, same as I did. The hall will let you. Write down what you find; pages stay where pages are put. Listen for a hum that sits lower than the rest. That is the stairs.",
+    "Counted 212 lamps before I lost my place. Counted again and got 212. I don't think the number is the point. I think it wants me to keep counting.",
+    "The buzzing ones are fine. It is the ones that go quiet that you should leave. Don't stand under quiet light.",
+    "Don't stare at the tall one. It isn't rude, it just learns your face by how long you look. Look away first and it forgets for a while.",
+    "Walking is loud enough. I stopped trying to be quiet and started being slow instead. Slow is the only thing it doesn't know what to do with.",
+    "Found a bottle of almond water by a pillar. Sweet, thin, and my hands stopped shaking. Somebody left it on purpose, I think. Take only what you need.",
+    "My light died at the worst corner. If you hear a click in the dark that isn't yours, count to ten before you move. Count slowly.",
+    "Three voices, the door said. Three people willing to say something true. I only had two. I'm leaving this one so someone has three.",
+    "The carpet is wet in one room, and I have been walking for hours, and it is still wet in that room. Don't go back for it.",
+    "I heard my own footsteps behind me, half a beat late. I stopped. They stopped, half a beat late. We stood there a while.",
+    "Everything here is yellow because yellow is what a place looks like when nobody is remembering it properly. I think that's why the stairs go down.",
+    "To whoever reads this: it's easier if you write something back. I don't know why. Do it anyway."
+  ];
+  var FIXED_NOTES={'5,0':0};
+  function itemAt(i,j){
+    if(inStair(i,j)||pillar(i,j)) return null;
+    var fx=FIXED_NOTES[i+','+j]; if(fx!==undefined) return {type:'note',id:fx,fixed:true};
+    var h=hash(i,j,11);
+    if(h<0.03) return {type:'batt'};
+    if(h<0.052) return {type:'note',id:1+Math.floor(hash(i,j,22)*(NOTES.length-1))};
+    if(h<0.062) return {type:'water'};
+    return null;
   }
 
   /* ---------- renderer, scene, camera ---------- */
@@ -247,15 +347,15 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var chunks=new Map();
   var dummy=new THREE.Object3D();
   function buildChunk(ci,cj){
-    var group=new THREE.Group(), i0=ci*CH, j0=cj*CH, walls=[], pills=[], panels=[], batts=[];
+    var group=new THREE.Group(), i0=ci*CH, j0=cj*CH, walls=[], pills=[], panels=[], items=[];
     for(var i=i0;i<i0+CH;i++)for(var j=j0;j<j0+CH;j++){
       if(wallEast(i,j)) walls.push([(i+1)*S,(j+0.5)*S,0.2,S+0.2]);
       if(wallNorth(i,j)) walls.push([(i+0.5)*S,(j+1)*S,S+0.2,0.2]);
       if(pillar(i,j)) pills.push([i*S,j*S]);
       if(panelOn(i,j)) panels.push([i,j]);
-      if(batteryCell(i,j)&&!picked.has(i+','+j)) batts.push([i,j]);
+      var it=itemAt(i,j); if(it&&!picked.has(i+','+j)) items.push([i,j,it]);
     }
-    var rec={group:group,panels:panels,pmesh:null,batts:[]};
+    var rec={group:group,panels:panels,pmesh:null,items:[]};
     if(walls.length){
       var wm=new THREE.InstancedMesh(wallGeo,wallMat,walls.length);
       walls.forEach(function(w,n){dummy.position.set(w[0],H/2,w[1]);dummy.scale.set(w[2],H,w[3]);dummy.rotation.set(0,0,0);dummy.updateMatrix();wm.setMatrixAt(n,dummy.matrix);});
@@ -275,11 +375,9 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       });
       qm.instanceMatrix.needsUpdate=true; group.add(qm); rec.pmesh=qm;
     }
-    batts.forEach(function(b){
-      var m=new THREE.Mesh(battGeo,battMat);
-      m.position.set((b[0]+0.5)*S+(hash(b[0],b[1],12)-0.5)*2,0.08,(b[1]+0.5)*S+(hash(b[0],b[1],13)-0.5)*2);
-      m.rotation.y=hash(b[0],b[1],14)*3.14;
-      group.add(m); rec.batts.push({m:m,key:b[0]+','+b[1]});
+    items.forEach(function(e){
+      var it=e[2], m=makeItem(it,e[0],e[1]);
+      group.add(m); rec.items.push({m:m,key:e[0]+','+e[1],it:it});
     });
     scene.add(group); return rec;
   }
@@ -354,7 +452,17 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var battMat=new THREE.MeshStandardMaterial({color:0x1a1a14,emissive:0x7dffa0,emissiveIntensity:0.9,roughness:0.6});
   var battGeo=new THREE.BoxGeometry(0.1,0.16,0.1);
   var picked=new Set();
-  function batteryCell(i,j){return hash(i,j,11)<0.03&&!pillar(i,j);}
+  var noteGeo=new THREE.PlaneGeometry(0.3,0.22), noteMat=new THREE.MeshStandardMaterial({color:0xe9e2c4,emissive:0x2e2a14,roughness:0.9,side:THREE.DoubleSide});
+  var waterGeo=new THREE.CylinderGeometry(0.035,0.042,0.22,8), waterMat=new THREE.MeshStandardMaterial({color:0xd8c680,emissive:0x5e4f1a,roughness:0.35,transparent:true,opacity:0.9});
+  var PICK_R={batt:0.7,note:1.0,water:0.8};
+  function makeItem(it,i,j){
+    var m, ox=it.fixed?0:(hash(i,j,12)-0.5)*2, oz=it.fixed?0:(hash(i,j,13)-0.5)*2;
+    if(it.type==='note'){ m=new THREE.Mesh(noteGeo,noteMat); m.rotation.set(-Math.PI/2,0,hash(i,j,14)*3.14); m.position.y=0.02; }
+    else if(it.type==='water'){ m=new THREE.Mesh(waterGeo,waterMat); m.position.y=0.11; }
+    else { m=new THREE.Mesh(battGeo,battMat); m.rotation.y=hash(i,j,14)*3.14; m.position.y=0.08; }
+    m.position.x=(i+0.5)*S+ox; m.position.z=(j+0.5)*S+oz;
+    return m;
+  }
 
   /* ---------- player, collision ---------- */
   var pos={x:2,z:2}, yaw=-Math.PI/2, pitch=0, vx=0, vz=0, bobPhase=0, stepAcc=0;
@@ -364,6 +472,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       if(wallEast(i,j)) out.push([(i+1)*S,(j+0.5)*S,0.1,S/2+0.1]);
       if(wallNorth(i,j)) out.push([(i+0.5)*S,(j+1)*S,S/2+0.1,0.1]);
       if(pillar(i,j)) out.push([i*S,j*S,0.3,0.3]);
+    }
+    if(Math.abs(x-SXC)<14&&Math.abs(z-SZC)<14){
+      for(var n=0;n<STAIR_WALLS.length;n++) out.push(STAIR_WALLS[n]);
+      if(stair.open<0.85) out.push(STAIR_DOOR);
     }
     return out;
   }
@@ -419,7 +531,19 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var noise=makeNoise(ctx,2), bz=ctx.createBufferSource(); bz.buffer=noise; bz.loop=true;
     var bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=2400; bp.Q.value=0.8;
     var buzzGain=ctx.createGain(); buzzGain.gain.value=0; bz.connect(bp); bp.connect(buzzGain); buzzGain.connect(master); bz.start();
-    A={ctx:ctx,master:master,rev:rev,humGain:humGain,buzzGain:buzzGain,oscs:oscs,noise:noise};
+    /* breathing: noise through a bandpass, amplitude-modulated by a slow LFO. Silent until Grip or Hydration drop. */
+    var bsrc=ctx.createBufferSource(); bsrc.buffer=noise; bsrc.loop=true;
+    var bbp=ctx.createBiquadFilter(); bbp.type='bandpass'; bbp.frequency.value=700; bbp.Q.value=0.7;
+    var bGain=ctx.createGain(); bGain.gain.value=0;
+    var lfo=ctx.createOscillator(); lfo.type='sine'; lfo.frequency.value=0.25;
+    var lfoG=ctx.createGain(); lfoG.gain.value=0; lfo.connect(lfoG); lfoG.connect(bGain.gain);
+    bsrc.connect(bbp); bbp.connect(bGain); bGain.connect(master); bsrc.start(); lfo.start();
+    /* stairwell drone: sits lower than the 60Hz hum, panned toward the door so you can follow it */
+    var sGain=ctx.createGain(); sGain.gain.value=0; var sPan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+    [[48,0.6],[96,0.22],[49.5,0.5]].forEach(function(d){var o=ctx.createOscillator();o.type='sine';o.frequency.value=d[0];var g=ctx.createGain();g.gain.value=d[1];o.connect(g);g.connect(sGain);o.start();});
+    if(sPan){sGain.connect(sPan);sPan.connect(master);} else sGain.connect(master);
+    A={ctx:ctx,master:master,rev:rev,humGain:humGain,buzzGain:buzzGain,oscs:oscs,noise:noise,
+       breathGain:bGain,breathLfo:lfo,breathLfoG:lfoG,breathBp:bbp,stairGain:sGain,stairPan:sPan};
   }
   function stepSound(jog){
     if(!A) return; var c=A.ctx, t=c.currentTime;
@@ -448,6 +572,36 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(!A) return; var t=A.ctx.currentTime;
     A.oscs.forEach(function(x){x.o.frequency.setTargetAtTime(x.base*0.82,t,0.25);x.o.frequency.setTargetAtTime(x.base,t+2.2,0.6);});
   }
+  /* one-shot noise burst: filtered, enveloped, optionally panned and sent to the reverb */
+  function burst(type,freq,q,dur,gain,pan,wet){
+    if(!A) return; var c=A.ctx, t=c.currentTime;
+    var s=c.createBufferSource(); s.buffer=A.noise;
+    var f=c.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q||0.7;
+    var g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+Math.min(0.02,dur/3)); g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+    s.connect(f); f.connect(g); var out=g;
+    if(pan&&c.createStereoPanner){var p=c.createStereoPanner(); p.pan.value=pan; g.connect(p); out=p;}
+    out.connect(A.master);
+    if(wet){var sd=c.createGain(); sd.gain.value=wet; out.connect(sd); sd.connect(A.rev);}
+    s.start(t,Math.random()); s.stop(t+dur+0.05);
+  }
+  function rustleSound(){ [0,90,180].forEach(function(ms){setTimeout(function(){burst('highpass',2600,0.7,0.14,0.07);},ms);}); }
+  function scratchSound(){ burst('bandpass',3200+Math.random()*900,2,0.12,0.05); }
+  function sipSound(){
+    burst('lowpass',500,0.7,0.22,0.1,0,0.2);
+    if(!A) return; var c=A.ctx, t=c.currentTime+0.12;
+    for(var k=0;k<2;k++){ var o=c.createOscillator(), g=c.createGain(); o.type='sine';
+      o.frequency.setValueAtTime(180,t+k*0.2); o.frequency.exponentialRampToValueAtTime(320,t+k*0.2+0.12);
+      g.gain.setValueAtTime(0,t+k*0.2); g.gain.linearRampToValueAtTime(0.06,t+k*0.2+0.02); g.gain.exponentialRampToValueAtTime(0.001,t+k*0.2+0.15);
+      o.connect(g); g.connect(A.master); o.start(t+k*0.2); o.stop(t+k*0.2+0.2); }
+  }
+  function servoSound(){
+    if(!A) return; var c=A.ctx, t=c.currentTime;
+    var o=c.createOscillator(), lp=c.createBiquadFilter(), g=c.createGain(); o.type='sawtooth'; lp.type='lowpass'; lp.frequency.value=220;
+    o.frequency.setValueAtTime(48,t); o.frequency.linearRampToValueAtTime(92,t+3);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.1,t+0.3); g.gain.setValueAtTime(0.1,t+2.6); g.gain.linearRampToValueAtTime(0,t+3.2);
+    o.connect(lp); lp.connect(g); g.connect(A.master); o.start(t); o.stop(t+3.3);
+  }
+  function occStep(d,pan){ burst('lowpass',240,0.7,0.35,0.16*Math.pow(Math.max(0,1-d/36),2),pan,0.8); }
   function updateAudio(near,running){
     if(!A) return; var t=A.ctx.currentTime;
     A.humGain.gain.setTargetAtTime(settings.hum*0.08*(running?1:0.5),t,0.2);
@@ -484,13 +638,286 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     thump();
   }
 
+  /* ---------- stats: Grip + Hydration, diegetic signals ---------- */
+  var grip=1, hydration=1, GRIP_FLOOR=0.03; // the floor holds until Phase 1b adds the Grip-zero blackout
+  var nearSmooth=0.6, litLevel=0.6, hbPhase=0, gt=0; // gt = game clock: only advances while playing
+  var exited=false, capTimer=null;
+  function clamp01(v){return v<0?0:(v>1?1:v);}
+  function gripDrain(v){grip=Math.max(GRIP_FLOOR,grip-v);}
+  function gripGain(v){grip=Math.min(1,grip+v);}
+  function caption(txt,ms){
+    capEl.textContent=txt; capEl.style.opacity=1; clearTimeout(capTimer);
+    capTimer=setTimeout(function(){capEl.style.opacity=0;},ms||4500);
+  }
+  /* Grip falls in darkness, near the Occupant and with no water; it rises in steady light (Occupant out of sight).
+     The flashlight beam counts as light for the dark-penalty but does not restore Grip: it is a resource, not a lamp. */
+  function updateStats(dt,near){
+    nearSmooth+=(near-nearSmooth)*Math.min(1,dt/1.5);
+    litLevel=Math.max(nearSmooth,(flashOn&&battery>0)?0.6:0);
+    hydration=Math.max(0,hydration-dt/1500);                    // ~25 min from full to dry
+    if(litLevel<0.25) gripDrain(dt*0.0045*(0.25-litLevel)/0.25); // ~4 min of full dark to the floor
+    else if(nearSmooth>0.5&&!occ.inView&&!figOn) gripGain(dt*0.006);
+    if(hydration<=0) gripDrain(dt*0.003);
+  }
+  /* Screen pulse (Grip), grain (Hydration), breathing + hum detune (both). Safe mode / reduced motion: a steady soft vignette, no beat. */
+  function updatePulse(dt){
+    var danger=clamp01((0.65-grip)/0.65), dry=clamp01((0.35-hydration)/0.35), po;
+    if(settings.safe||reduceMotion) po=danger*0.28*(0.9+0.1*Math.sin(performance.now()/1000*0.6));
+    else{
+      if(running&&!exited) hbPhase+=dt*(1+danger*1.4)*6.283;
+      var beat=Math.pow(Math.max(0,Math.sin(hbPhase)),10)*0.9+Math.pow(Math.max(0,Math.sin(hbPhase-0.9)),10)*0.5;
+      po=danger*(0.18+0.5*beat);
+    }
+    pulseEl.style.opacity=po.toFixed(3);
+    grainEl.style.opacity=(0.09+dry*0.07).toFixed(3);
+    return [danger,dry];
+  }
+  function updateBodyAudio(danger,dry,play){
+    if(!A) return; var c=A.ctx.currentTime, m=play?1:0.5;
+    var level=(0.05*danger+0.035*dry)*m;
+    A.breathGain.gain.setTargetAtTime(level*0.5,c,0.3);
+    A.breathLfoG.gain.setTargetAtTime(level*0.5,c,0.3);
+    A.breathLfo.frequency.setTargetAtTime(0.22+0.5*danger+0.2*dry,c,0.5);
+    A.breathBp.frequency.setTargetAtTime(700+700*dry,c,0.5);
+    A.breathBp.Q.setTargetAtTime(0.7+1.5*dry,c,0.5);
+    var det=[-45,-30,-70,90];
+    A.oscs.forEach(function(x,i){x.o.detune.setTargetAtTime((1-grip)*det[i],c,0.4);});
+    var dx=SX0-pos.x, dz=SZC-pos.z, d=Math.hypot(dx,dz)||1;
+    A.stairGain.gain.setTargetAtTime(play?settings.hum*0.06*Math.pow(clamp01(1-d/150),2)*(stair.unlocked?1.3:1):0,c,0.4);
+    if(A.stairPan) A.stairPan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d)),c,0.3);
+  }
+
+  /* ---------- notebook ---------- */
+  var notebook=[], writeCredit=0, writing=false, nextScratch=0, writePitch=0, noteTimer=null;
+  var nbEl=document.getElementById('nb'), nbEmpty=document.getElementById('nb-empty');
+  function renderNotebook(){
+    nbEl.textContent='';
+    notebook.forEach(function(id){var li=document.createElement('li'); li.textContent=NOTES[id]; nbEl.appendChild(li);});
+    nbEmpty.hidden=notebook.length>0;
+  }
+  function showNote(id,fresh){
+    noteEl.textContent='';
+    var p=document.createElement('p'); p.textContent=NOTES[id];
+    var m=document.createElement('div'); m.className='mono'; m.textContent=fresh?'Added to your notebook · N to write it down':'Already in your notebook';
+    noteEl.appendChild(p); noteEl.appendChild(m); noteEl.style.opacity=1;
+    clearTimeout(noteTimer); noteTimer=setTimeout(function(){noteEl.style.opacity=0;},4000+NOTES[id].length*55);
+  }
+  function collectNote(id){
+    var fresh=notebook.indexOf(id)<0;
+    if(fresh){ notebook.push(id); writeCredit=Math.min(0.3,writeCredit+0.15); renderNotebook(); updateDoorLamps(); }
+    showNote(id,fresh); rustleSound(); emitNoise(pos.x,pos.z,5);
+  }
+  function collect(b){
+    b.m.visible=false; picked.add(b.key);
+    if(b.it.type==='note') collectNote(b.it.id);
+    else if(b.it.type==='water'){ hydration=Math.min(1,hydration+0.4); gripGain(0.08); sipSound(); caption('Almond water. Sweet, thin, faintly wrong. It helps.'); }
+    else { battery=Math.min(1,battery+0.5); pickSound(); emitNoise(pos.x,pos.z,9); }
+  }
+  /* Writing is a restore with a cost: it spends "credit" earned by finding a new page, and you stand still, a little loud, head down. */
+  function setWriting(on){ if(on===writing) return; writing=on; if(on) caption('You write it down. Your hand steadies.',3500); }
+  function toggleWriting(){
+    if(writing){ setWriting(false); return; }
+    if(writeCredit<0.01){ caption(notebook.length?'Nothing new to write. Find more pages.':'Nothing to write about yet.',3000); return; }
+    setWriting(true);
+  }
+  function updateWriting(dt,t){
+    var g=Math.min(writeCredit,dt*0.03); writeCredit-=g; gripGain(g);
+    if(t>nextScratch){ scratchSound(); nextScratch=t+0.28+Math.random()*0.2; emitNoise(pos.x,pos.z,3); }
+    if(writeCredit<=0.001) setWriting(false);
+  }
+
+  /* ---------- the stairwell ---------- */
+  var stair={open:0,unlocked:false,msgCool:0,lamps:[],status:null,door:null};
+  function buildStair(){
+    var g=new THREE.Group();
+    var conc=new THREE.MeshStandardMaterial({color:0x8a8a7c,roughness:0.97});
+    var doorMat=new THREE.MeshStandardMaterial({color:0x5a5f58,roughness:0.55,metalness:0.5});
+    function box(mat,cx,cy,cz,sx,sy,sz){var m=new THREE.Mesh(wallGeo,mat); m.position.set(cx,cy,cz); m.scale.set(sx,sy,sz); g.add(m); return m;}
+    box(conc,SX1,H/2,SZC,0.4,H,S+0.4);
+    box(conc,SXC,H/2,SZ1,S+0.4,H,0.4);
+    box(conc,SXC,H/2,SZ0,S+0.4,H,0.4);
+    box(conc,SX0,H/2,SZ0+0.5,0.4,H,1.0);
+    box(conc,SX0,H/2,SZ1-0.5,0.4,H,1.0);
+    box(conc,SX0,2.8,SZC,0.4,0.4,2.0);
+    stair.door=box(doorMat,SX0-0.02,1.3,SZC,0.12,2.6,2.0);
+    /* steps going down, drawn as darkening strips */
+    var stepGeo=new THREE.PlaneGeometry(0.46,S-0.8);
+    for(var k=0;k<6;k++){
+      var v=0.36-k*0.055, m=new THREE.Mesh(stepGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(v,v*0.96,v*0.82)}));
+      m.rotation.x=-Math.PI/2; m.position.set(SX0+1.1+k*0.5,0.015,SZC); g.add(m);
+    }
+    /* the landmark: a sign that cuts through the fog, plus three lamps (one per voice) and a status lamp on the jambs */
+    var c=mkCanvas(256,64), x=c.getContext('2d');
+    x.fillStyle='#04120a'; x.fillRect(0,0,256,64); x.fillStyle='#66ffa8'; x.font='700 34px Arial,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('STAIRS',128,34);
+    var tex=new THREE.CanvasTexture(c); tex.encoding=THREE.sRGBEncoding;
+    var sign=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.375),new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false}));
+    sign.position.set(SX0-0.206,2.8,SZC); sign.rotation.y=-Math.PI/2; g.add(sign);
+    for(var n=0;n<3;n++){
+      var mat=new THREE.MeshBasicMaterial({color:0x2a1c08,toneMapped:false,fog:false});
+      var l=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.14,0.14),mat); l.position.set(SX0-0.21,1.55+n*0.25,SZ0+0.5); g.add(l); stair.lamps.push(mat);
+    }
+    stair.status=new THREE.MeshBasicMaterial({color:0xff3020,toneMapped:false,fog:false});
+    var sl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.22,0.22),stair.status); sl.position.set(SX0-0.21,1.8,SZ1-0.5); g.add(sl);
+    scene.add(g);
+  }
+  buildStair();
+  function updateDoorLamps(){ stair.lamps.forEach(function(m,k){ m.color.setHex(k<notebook.length?0xffb53a:0x2a1c08); }); }
+  function updateStair(t,dt){
+    var d=Math.hypot(SX0-pos.x,SZC-pos.z);
+    if(notebook.length>=3&&!stair.unlocked){
+      stair.unlocked=true; stair.status.color.setHex(0x40ff80); thump(); caption('Far off, a bolt slides back.',6000);
+    }
+    var tgt=(stair.unlocked&&d<7)?1:0, o0=stair.open;
+    stair.open+=Math.sign(tgt-o0)*Math.min(Math.abs(tgt-o0),dt/3.2);
+    if(o0===0&&stair.open>0) servoSound();
+    stair.door.position.y=1.3+stair.open*2.55;
+    stair.msgCool-=dt;
+    if(!stair.unlocked&&d<3&&stair.msgCool<=0){ caption('Bolted from the other side. Three small lamps beside the door wait to be lit.',5000); stair.msgCool=25; }
+    if(stair.open>0.95&&!exited&&pos.x>SX0+0.6&&pos.x<SX1-0.3&&Math.abs(pos.z-SZC)<S/2) levelExit();
+  }
+  function levelExit(){
+    exited=true; fadeEl.style.opacity=1; keys={};
+    var mins=Math.floor(gt/60), secs=('0'+Math.floor(gt%60)).slice(-2);
+    document.getElementById('exit-text').textContent='The stairs go further down than the building should allow. You have '+notebook.length+' of '+NOTES.length+' pages and have walked for '+mins+':'+secs+'. (Phase 1b: the perk choice goes here.)';
+    setTimeout(function(){
+      if(document.pointerLockElement) document.exitPointerLock();
+      running=false; overlay.hidden=true; hud.hidden=true; exitEl.hidden=false;
+    },2600);
+  }
+
+  /* ---------- tension director ---------- */
+  /* Everything that can scare goes through here. Budget refills over time; scares cost 3, ambient wrongness costs 1.
+     A scare needs 2 ambient events since the last scare (wrongness before threat) and starts a 90s quiet in which no scare may fire.
+     Ambient events keep a 22s gap. While a scare is eligible, the director's own ambient events leave a 3-point reserve so the
+     budget can actually reach a scare. The Occupant asks the director before it may step up a state. Times are on the game clock (gt). */
+  var dir={budget:0.8,cap:6,rate:1/26,quietUntil:0,nextAmbient:0,ambientSince:0,graceUntil:60,log:[],clock:0};
+  function dirCan(kind,now,needSeq,reserve){
+    var cost=kind==='scare'?3:1;
+    if(now<dir.graceUntil) return false;
+    if(kind==='scare') return dir.budget>=3&&now>=dir.quietUntil&&(!needSeq||dir.ambientSince>=2);
+    var hold=(reserve&&dir.ambientSince>=2&&now>=dir.quietUntil)?3:0;
+    return dir.budget>=cost+hold&&now>=dir.nextAmbient;
+  }
+  function dirSpend(kind,now,label,needSeq,reserve){
+    if(!dirCan(kind,now,needSeq,reserve)) return false;
+    if(kind==='scare'){ dir.budget-=3; dir.quietUntil=now+90; dir.ambientSince=0; }
+    else{ dir.budget-=1; dir.nextAmbient=now+22; dir.ambientSince++; }
+    dir.log.unshift(Math.round(now)+'s '+kind+': '+label); dir.log.length=Math.min(dir.log.length,40);
+    return true;
+  }
+  function dirTick(dt,t){
+    dir.budget=Math.min(dir.cap,dir.budget+dt*dir.rate);
+    dir.clock+=dt; if(dir.clock<1.5) return; dir.clock=0;
+    var f=forward();
+    if(dirCan('scare',gt,true)&&Math.random()<0.2){
+      if(!figOn&&Math.random()<0.5){ if(spawnFigure()) dirSpend('scare',gt,'figure',true); }
+      else { startBlackout(t); dirSpend('scare',gt,'blackout',true); }
+      return;
+    }
+    if(dirCan('ambient',gt,false,true)&&Math.random()<0.3){
+      if(Math.random()<0.6){ thump(); dirSpend('ambient',gt,'thump',false,true); }
+      else{ var d=7+Math.random()*6; events.push({x:pos.x+f.x*d,z:pos.z+f.z*d,r:5,t0:t,dur:4}); dirSpend('ambient',gt,'lamp flutter',false,true); }
+    }
+  }
+
+  /* ---------- the Occupant (v1: Dormant, Curious, Stalking; never reaches you) ---------- */
+  /* One persistent entity. Noise and light raise its interest; steady light lowers it. It ignores walls (the space is the monster)
+     but you only see it down a clear line. Stare at it and it backs off; close to 7m and it breaks off. Phase 1b/2 add Hunting. */
+  var OCC_NAMES=['Dormant','Curious','Stalking'];
+  var occ={x:-46,z:-28,state:0,interest:0,lx:-46,lz:-28,nextUp:0,watch:0,retreat:0,los:false,losNext:0,inView:false,wasSeen:false,stepAcc:0};
+  var occG=new THREE.Group();
+  (function(){
+    var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.2,10),figMat); torso.position.y=1.55; occG.add(torso);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),figMat); head.position.y=2.35; head.name='head'; occG.add(head);
+    [-0.09,0.09].forEach(function(x){var l=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.0,0.1),figMat); l.position.set(x,0.5,0); occG.add(l);});
+    [-0.28,0.28].forEach(function(x){var a=new THREE.Mesh(new THREE.BoxGeometry(0.045,1.55,0.045),figMat); a.position.set(x,1.2,0); occG.add(a);});
+    occG.visible=false; scene.add(occG);
+  })();
+  function emitNoise(x,z,loud){
+    var d=Math.hypot(occ.x-x,occ.z-z), range=loud*1.8;
+    if(d<range){ occ.interest=Math.min(1,occ.interest+0.05*(loud/12)*(1-d/range)); occ.lx=x; occ.lz=z; }
+  }
+  /* at most one state per trigger: the director must approve, and a state change needs 20s of dwell before the next one */
+  function occTryUp(){
+    if(gt<occ.nextUp) return false;
+    if(occ.state===0){ if(dirSpend('ambient',gt,'Occupant stirs (Curious)')){ occ.state=1; occ.nextUp=gt+20; return true; } }
+    else if(occ.state===1){ if(dirSpend('scare',gt,'Occupant stalks')){ occ.state=2; occ.nextUp=gt+20; return true; } }
+    return false;
+  }
+  function updateOccupant(t,dt){
+    var ox=occ.x-pos.x, oz=occ.z-pos.z, d=Math.hypot(ox,oz)||0.001, f=forward();
+    var dot=(ox*f.x+oz*f.z)/d;
+    if(t>occ.losNext){ occ.losNext=t+0.12; occ.los=d<45&&lineClear(pos.x,pos.z,occ.x,occ.z)&&!pointBlocked(occ.x,occ.z); }
+    var los=occ.los, inView=los&&dot>0.5&&d<34, watched=los&&dot>0.93&&d<32;
+    occ.inView=inView;
+    occ.watch=watched?occ.watch+dt:Math.max(0,occ.watch-dt*1.5);
+    /* interest: decays, falls faster in steady light, rises on the beam and in the dark */
+    occ.interest-=dt*(0.012+(nearSmooth>0.5?0.02:0));
+    if(flashOn&&battery>0&&los&&d<30) occ.interest+=dt*0.03*(1-d/30);
+    if(litLevel<0.2&&d<40) occ.interest+=dt*0.008;
+    occ.interest=clamp01(occ.interest);
+    var up=occ.state===0?0.3:0.65;
+    if(occ.state<2&&occ.interest>up){ if(!occTryUp()) occ.interest=Math.min(occ.interest,up+0.1); }
+    else if(occ.state>0&&occ.interest<(occ.state===1?0.12:0.38)) occ.state--;
+    /* movement */
+    var mx=0, mz=0;
+    function go(dx,dz,s){var l=Math.hypot(dx,dz)||1; mx=dx/l*s; mz=dz/l*s;}
+    if(occ.retreat>0){ occ.retreat-=dt; go(ox,oz,1.3); }
+    else if(occ.state===0){
+      if(d>90) go(-ox,-oz,0.7);
+      else if(d<30) go(ox,oz,0.6);
+      else{ var a=hash(Math.floor(gt/9),5,41)*6.283; go(Math.cos(a),Math.sin(a),0.3); }
+    }
+    else if(occ.state===1){
+      var ld=Math.hypot(occ.lx-occ.x,occ.lz-occ.z);
+      if(d<14&&!watched) go(ox,oz,0.4);
+      else if(!watched&&ld>8) go(occ.lx-occ.x,occ.lz-occ.z,0.85);
+    }
+    else{
+      var stand=11+2*Math.sin(gt*0.15);
+      if(occ.watch>0.7){ go(ox,oz,1.2); if(occ.watch>1.4){ occ.interest=Math.max(0,occ.interest-0.18); occ.watch=0; } }
+      else if(d>stand+1.5) go(-ox,-oz,1.1);
+      else if(d<stand-2) go(ox,oz,0.8);
+    }
+    if(d<7&&occ.state>0){ occ.interest=Math.max(0,occ.interest-0.4); occ.retreat=5; }
+    occ.x+=mx*dt; occ.z+=mz*dt;
+    /* footfalls, panned toward it: the main way you know it is out there */
+    var sp=Math.hypot(mx,mz);
+    if(sp>0.15&&d<36){
+      occ.stepAcc+=sp*dt;
+      if(occ.stepAcc>1.1){ occ.stepAcc=0; occStep(d,Math.max(-1,Math.min(1,(ox*Math.cos(yaw)-oz*Math.sin(yaw))/d))); }
+    }
+    /* model */
+    occG.visible=los&&d<34;
+    if(occG.visible){
+      occG.position.set(occ.x,0,occ.z); occG.rotation.y=Math.atan2(pos.x-occ.x,pos.z-occ.z);
+      if(!reduceMotion) occG.getObjectByName('head').rotation.z=Math.sin(t*0.7)*0.4;
+    }
+    /* Grip: seeing it hurts, more so up close; being stalked hurts a little even unseen */
+    if(inView) gripDrain(dt*(0.006+0.016*(1-d/34))*(occ.state>0?1:0.4));
+    if(occ.state===2&&d<16) gripDrain(dt*0.003*(1-d/16));
+    if(inView&&!occ.wasSeen&&occ.state>0) humDip();
+    occ.wasSeen=inView;
+  }
+
   /* ---------- input and state ---------- */
   var overlay=document.getElementById('overlay'), hud=document.getElementById('hud'), enterBtn=document.getElementById('enter');
   var keys={}, running=false, started=false, dragMode=false, dragging=false, hudTimer=null;
   function setRunning(on){
     running=on; overlay.hidden=on; hud.hidden=!on;
     if(on){ hud.style.opacity=1; clearTimeout(hudTimer); hudTimer=setTimeout(function(){hud.style.opacity=0;},6000); }
-    else { enterBtn.textContent=started?'Resume':'Enter'; keys={}; if(started) statusEl.textContent='Flashlight battery: '+Math.round(battery*100)+'%'+(battery<0.3?' — find a battery cell on the floor':''); }
+    else { enterBtn.textContent=started?'Resume':'Enter'; keys={}; if(started){ renderStats(); statusEl.textContent=battery<0.3?'The flashlight is failing. Find a battery cell on the floor.':''; } }
+  }
+  /* exact numbers live only here, on the pause card */
+  function renderStats(){
+    [['grip',grip],['hyd',hydration],['chg',battery]].forEach(function(r){
+      document.getElementById('b-'+r[0]).style.width=Math.round(r[1]*100)+'%';
+      document.getElementById('s-'+r[0]).textContent=Math.round(r[1]*100)+'%';
+    });
+    document.getElementById('dbgtxt').textContent=
+      'Occupant: '+OCC_NAMES[occ.state]+' · interest '+occ.interest.toFixed(2)+' · '+Math.round(Math.hypot(occ.x-pos.x,occ.z-pos.z))+'m away\n'+
+      'Director: budget '+dir.budget.toFixed(1)+' · quiet '+Math.max(0,Math.round(dir.quietUntil-gt))+'s · ambient since scare '+dir.ambientSince+'\n'+
+      (dir.log.length?dir.log.slice(0,6).join('\n'):'(no events yet)');
   }
   function enter(){
     started=true; initAudio();
@@ -505,7 +932,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   enterBtn.addEventListener('click',enter);
   document.addEventListener('pointerlockchange',function(){
     if(document.pointerLockElement===canvas){ dragMode=false; setRunning(true); }
-    else if(!dragMode){ setRunning(false); }
+    else if(!dragMode&&!exited){ setRunning(false); }
+  });
+  document.getElementById('exit-back').addEventListener('click',function(){
+    exited=false; fadeEl.style.opacity=0; exitEl.hidden=true; stair.open=0; pos.x=SX0-7; pos.z=SZC; yaw=-Math.PI/2; pitch=0; enter();
   });
   document.addEventListener('pointerlockerror',function(){ if(!running){ dragMode=true; setRunning(true); } });
   document.addEventListener('mousemove',function(e){
@@ -519,10 +949,11 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   window.addEventListener('mouseup',function(){dragging=false;});
   window.addEventListener('keydown',function(e){
     keys[e.code]=true;
-    if(e.code==='KeyF'&&running){flashOn=!flashOn;}
+    if(e.code==='KeyF'&&running&&!exited){flashOn=!flashOn;emitNoise(pos.x,pos.z,6);}
+    if(e.code==='KeyN'&&running&&!exited&&!e.repeat) toggleWriting();
     if(e.code==='KeyP'||(e.code==='Escape'&&dragMode)){
       if(running){ if(document.pointerLockElement) document.exitPointerLock(); dragMode=dragMode; setRunning(false); }
-      else if(started){ enter(); }
+      else if(started&&!exited){ enter(); }
     }
     if(running&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>-1) e.preventDefault();
   });
@@ -567,15 +998,19 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var grainIdx=0, nextGrain=0;
 
   /* ---------- main loop ---------- */
-  var last=performance.now()/1000, t0=last, nextBlack=last+45+Math.random()*30, nextThump=last+30+Math.random()*30, nextFig=last+80+Math.random()*60;
+  var last=performance.now()/1000, t0=last;
   function frame(){
     requestAnimationFrame(frame);
     var t=performance.now()/1000, dt=Math.min(0.05,t-last); last=t;
+    var live=running&&!exited;
 
-    if(running){
+    if(live){
+      gt+=dt;
       var f=forward(), rx=Math.cos(yaw), rz=-Math.sin(yaw);
       var mf=((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
       var mr=((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
+      if(writing&&(mf||mr)) setWriting(false);
+      if(writing){ mf=0; mr=0; }
       var jog=false, sp=1.6;
       var tx=(f.x*mf+rx*mr), tz=(f.z*mf+rz*mr), l=Math.hypot(tx,tz)||1;
       var wvx=mf||mr?tx/l*sp:0, wvz=mf||mr?tz/l*sp:0;
@@ -583,32 +1018,41 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       pos.x+=vx*dt; pos.z+=vz*dt; collide(pos,0.3); collide(pos,0.3);
       var speed=Math.hypot(vx,vz);
       stepAcc+=speed*dt; bobPhase+=speed*dt*(jog?2.0:2.3);
-      if(stepAcc>(jog?1.1:0.85)){stepAcc=0;stepSound(jog);}
-      if(keys.ArrowLeft&&dragMode){}
-      if(t>nextBlack){startBlackout(t);nextBlack=t+45+Math.random()*50;}
-      if(t>nextThump){thump();nextThump=t+25+Math.random()*50;}
-      if(t>nextFig){ if(spawnFigure()) nextFig=t+90+Math.random()*80; else nextFig=t+10; }
+      if(stepAcc>(jog?1.1:0.85)){stepAcc=0;stepSound(jog);emitNoise(pos.x,pos.z,12);}
+      if(writing) updateWriting(dt,t);
+      dirTick(dt,t);
     }
     var idle=!running&&!reduceMotion?Math.sin((t-t0)*0.25)*0.04:0;
     var bob=(running&&!reduceMotion)?Math.sin(bobPhase*Math.PI)*0.03:0;
-    camera.position.set(pos.x,1.7+bob,pos.z); camera.rotation.y=yaw+idle; camera.rotation.x=pitch;
-    if(flashOn&&battery>0){
-      battery=Math.max(0,battery-dt/240);
+    writePitch+=((writing?-0.8:0)-writePitch)*Math.min(1,dt*(reduceMotion?30:3));
+    camera.position.set(pos.x,1.7+bob,pos.z); camera.rotation.y=yaw+idle; camera.rotation.x=Math.max(-1.45,pitch+writePitch);
+
+    /* flashlight: a resource tied to Grip. Below half Grip the beam wavers and the battery drains ~25% faster;
+       below 45% it starts to stutter. Safe mode / reduced motion swap the stutter for a slow dim and the waver for a gentle sway. */
+    if(flashOn&&battery>0&&live){
+      battery=Math.max(0,battery-dt/240*(grip<0.5?1.25:1));
       var fl=1;
       if(battery<0.3){
         var fr=battery/0.3;
         if(settings.safe) fl=0.5+0.5*fr;
         else fl=(Math.random()<0.1*(1-fr))?0.12:(0.8+0.2*fr);
       }
+      if(grip<0.45){
+        if(settings.safe||reduceMotion) fl*=0.8+0.2*Math.sin(t*1.3);
+        else if(hash(Math.floor(t*9),77,3)<0.35*(0.45-grip)/0.45) fl*=0.25;
+      }
+      if(grip<0.5&&!reduceMotion){
+        var w=settings.safe?0.015:0.07*(0.5-grip)/0.5;
+        flash.target.position.set(Math.sin(t*1.9)*w,Math.cos(t*2.3)*w,-1);
+      } else flash.target.position.set(0,0,-1);
       if(battery<=0){flashOn=false;thump();}
       flash.intensity=4.5*fl;
-    } else flash.intensity=0;
-    if(running){
+    } else { flash.intensity=0; if(flashOn&&battery<=0) flashOn=false; }
+
+    if(live){
       chunks.forEach(function(rec){
-        rec.batts.forEach(function(b){
-          if(b.m.visible&&Math.hypot(b.m.position.x-pos.x,b.m.position.z-pos.z)<0.7){
-            b.m.visible=false;picked.add(b.key);battery=Math.min(1,battery+0.5);pickSound();
-          }
+        rec.items.forEach(function(b){
+          if(b.m.visible&&Math.hypot(b.m.position.x-pos.x,b.m.position.z-pos.z)<PICK_R[b.it.type]) collect(b);
         });
       });
     }
@@ -628,11 +1072,26 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(t>nextAssign){assignLamps(pos.x,pos.z,t);nextAssign=t+0.25;}
     updatePanels(t);
     var near=updateLamps(t,dt);
+    if(live){ updateStats(dt,near); updateOccupant(t,dt); updateStair(t,dt); }
+    var pd=updatePulse(dt);
     updateAudio(near,running);
+    updateBodyAudio(pd[0],pd[1],live);
     if(!reduceMotion&&t>nextGrain){grainIdx=(grainIdx+1)%grainFrames.length;gx.putImageData(grainFrames[grainIdx],0,0);nextGrain=t+0.09;}
     renderer.render(scene,camera);
   }
   assignLamps(pos.x,pos.z,0);
+  /* test and tuning hooks (the headless tests drive the world through these) */
+  window.__hum={
+    state:function(){return {grip:grip,hydration:hydration,battery:battery,notes:notebook.slice(),writeCredit:writeCredit,writing:writing,
+      pos:{x:pos.x,z:pos.z},occ:{state:occ.state,interest:occ.interest,x:occ.x,z:occ.z,inView:occ.inView},
+      dir:{budget:dir.budget,quietUntil:dir.quietUntil,ambientSince:dir.ambientSince,log:dir.log.slice()},
+      stair:{open:stair.open,unlocked:stair.unlocked},gt:gt,exited:exited};},
+    set:function(o){ if('grip' in o) grip=o.grip; if('hydration' in o) hydration=o.hydration; if('battery' in o) battery=o.battery; if('flashOn' in o) flashOn=o.flashOn; },
+    teleport:function(x,z,y){pos.x=x;pos.z=z; if(y!==undefined) yaw=y;},
+    collectNote:collectNote, toggleWriting:toggleWriting,
+    simDirector:function(sec){ var n=Math.round(sec/0.05); for(var k=0;k<n;k++){ gt+=0.05; dirTick(0.05,performance.now()/1000); } },
+    dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC}
+  };
   frame();
 })();
 </script>

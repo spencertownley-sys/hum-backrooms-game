@@ -4,10 +4,11 @@ Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target lo
 
 ## Current state (Dec 2026)
 
-- `index.html` — the complete Phase 0 "mood prototype": a playable, endless yellow-office sprawl. Single self-contained file, Three.js r128 from cdnjs, no build step. This is the codebase to grow, not a throwaway.
+- `index.html` — Phase 1a is implemented on top of the Phase 0 mood prototype: endless yellow-office sprawl with Grip/Hydration, notebook + pages, the stairwell (locked until 3 pages, exit card), Occupant v1 (Dormant/Curious/Stalking) and the tension director. Single self-contained file, Three.js r128 from cdnjs, no build step. This is the codebase to grow, not a throwaway.
 - `docs/design-doc.html` — the full game design document (Form GD-02). The authoritative design.
 - `docs/concept-review.html` — the original five-concept exploration (Form GD-01). Historical context; "Hum" won.
 - `tests/test_hum.js` — headless Playwright smoke test (renders, enters, walks, checks for page errors).
+- `tests/test_phase1a.js` — headless Phase 1a test (stats, notes, writing, locked/unlocked stairwell + exit, Occupant gating, director quiet rule). Drives the game through `window.__hum`. `tests/_harness.js` is the shared launcher.
 
 ## Locked decisions — do not revisit without the owner asking
 
@@ -40,7 +41,7 @@ Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target lo
 - **Settings/pause:** `settings` object + pause card with sliders; `settings.safe` is the photosensitivity mode — every new flicker/strobe effect MUST have a safe-mode branch (slow fades, no strobing).
 - Pointer lock with drag-to-look fallback; `prefers-reduced-motion` respected (no head bob, no grain animation).
 
-## Next task: Phase 1a — Level 0 playable
+## Phase 1a — Level 0 playable (DONE, see below for what Phase 1b adds)
 
 1. Grip + Hydration stats with diegetic signals (breathing, hum detune, screen pulse; exact numbers on pause card only).
 2. Notebook v1: collect wanderer notes placed in the world; writing in it restores Grip; notes render on the pause card.
@@ -48,12 +49,14 @@ Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target lo
 4. Occupant v1: persistent position, Dormant/Curious/Stalking states only (no chases yet), driven by noise and light.
 5. Tension director v1: event budget + 90s quiet rule (replace the current random timers).
 
-Then Phase 1b: Grip-zero blackout → re-seeded wake keeping notebook; first perk choice at the stairwell.
+Phase 1a notes: Grip is floored at 0.03 (`GRIP_FLOOR`) until Phase 1b adds the blackout. The Occupant ignores walls (it is only seen down a clear line). Director scares need 2 ambient events first, cost 3, then 90s quiet; the Occupant asks the director before each state step. Almond water (hash-driven) restores Hydration.
+
+Next, Phase 1b: Grip-zero blackout → re-seeded wake keeping notebook; first perk choice at the stairwell.
 
 ## Dev workflow
 
 - Run locally: `python3 -m http.server` then open `http://localhost:8000` (pointer lock needs http(s) or localhost; `file://` falls back to drag-look).
-- Smoke test: `npm i -D playwright && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`.
+- Smoke test: `npm i -D playwright three@0.128.0 && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`. Then `node tests/test_phase1a.js` must end `all checks passed`. With `three` installed (or `THREE_JS=/path/to/three.min.js`) the tests serve Three locally and run offline. Software GL runs the game at a few fps and the game clock advances per frame, so tests wait on game state, never wall-clock.
 - Keep the game a single self-contained `index.html` until it passes ~3000 lines; then split into ES modules with a trivial build (or import maps), never a heavy toolchain.
 - Three.js is pinned to r128 (`three.min.js`, global `THREE`). If upgrading, note r128 APIs in use: `outputEncoding`/`sRGBEncoding`, `CanvasTexture`, `InstancedMesh.setColorAt`.
 - Performance budget: 60fps on integrated graphics at 1080p. Test with the draw loop capped; prefer instancing and the light pool over more real lights.
