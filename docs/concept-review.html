@@ -1,0 +1,403 @@
+<title>Backrooms Game Concepts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a facilities document. Drop-ceiling grid over a fluorescent panel at the top,
+   then plain form-style sections: one article per concept, labelled blocks in a 2-column grid. */
+:root{
+  --bg:#f0ebcf; --surface:#f8f4de; --fg:#241f0c; --muted:#675f35; --line:#cdc58d;
+  --accent:#7d6200; --fill:#d9c34a; --on-fill:#241f0c; --danger:#8c2f1b; --glow:#fff9c4;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12110a; --surface:#1b1a0f; --fg:#ebe5bd; --muted:#a39d73; --line:#3a361d;
+    --accent:#d8c441; --fill:#d8c441; --on-fill:#12110a; --danger:#e07a5a; --glow:#4a4618;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12110a; --surface:#1b1a0f; --fg:#ebe5bd; --muted:#a39d73; --line:#3a361d;
+  --accent:#d8c441; --fill:#d8c441; --on-fill:#12110a; --danger:#e07a5a; --glow:#4a4618;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--body); font-size:16px; line-height:1.6;
+  padding-block:0 4rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  margin:0;
+}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+p{margin:0 0 .9rem;max-width:68ch}
+a{color:var(--accent)}
+.mono{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* Hero: ceiling grid + light panel */
+.hero{
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  padding-inline:max(16px,env(safe-area-inset-left,0px));
+  padding-top:calc(env(safe-area-inset-top,0px) + 2.4rem);
+  padding-bottom:2.4rem;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 0%, var(--glow), transparent 70%),
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0/120px 120px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/120px 120px,
+    var(--bg);
+  border-bottom:1px solid var(--line);
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));
+}
+.docctl{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;margin-bottom:1.6rem}
+.hero h1{font-size:clamp(2.6rem,9vw,5.6rem);font-weight:850;font-stretch:112%;letter-spacing:-.02em;margin-bottom:1rem}
+.hero p.lede{font-size:1.15rem;max-width:58ch;color:var(--fg)}
+
+/* Nav */
+nav.jump{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:5;
+  background:var(--bg); border-bottom:1px solid var(--line);
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  padding:.6rem max(16px,env(safe-area-inset-left,0px));
+}
+nav.jump ul{list-style:none;margin:0 auto;padding:0;display:flex;gap:.5rem;overflow-x:auto;max-width:1040px}
+nav.jump a{
+  display:block;white-space:nowrap;text-decoration:none;color:var(--fg);
+  font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;
+  padding:.35rem .7rem;border:1px solid var(--line);background:var(--surface);
+}
+nav.jump a:hover,nav.jump a:focus-visible{background:var(--fill);color:var(--on-fill);outline:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+
+section,article{padding-top:3.2rem;scroll-margin-top:3.6rem}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem;margin-bottom:1.1rem}
+.sec-head h2{font-size:clamp(1.9rem,5vw,3rem);font-weight:800;font-stretch:108%}
+.sec-head .mono{flex:0 0 auto}
+
+/* Foundation cards */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:1rem}
+.cols > *{min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);padding:1.1rem 1.2rem}
+.box h3{font-size:1.1rem;font-weight:750;margin-bottom:.6rem}
+.box ul{margin:0;padding-left:1.1rem}
+.box li{margin-bottom:.4rem}
+.box li:last-child{margin-bottom:0}
+
+/* Concept articles */
+.concept{border-top:6px solid var(--fill)}
+.concept-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.4rem 2rem;margin:1.2rem 0 1.4rem}
+@media (max-width:760px){.concept-top{grid-template-columns:minmax(0,1fr)}}
+.concept h2{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:850;font-stretch:112%;letter-spacing:-.015em;margin-top:.8rem}
+.tagline{font-size:1.2rem;font-weight:500;margin:.5rem 0 1rem;max-width:44ch}
+.gauges{background:var(--surface);border:1px solid var(--line);padding:1rem 1.1rem;align-self:start}
+.gauge{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:.6rem;align-items:center;margin-bottom:.7rem}
+.gauge:last-child{margin-bottom:0}
+.gauge .mono{font-size:.7rem}
+.pips{--n:3;display:block;width:86px;height:10px;
+  background:linear-gradient(90deg,var(--fill) calc(var(--n) * 18px - 4px),var(--line) 0);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 14px,transparent 14px 18px);
+          mask:repeating-linear-gradient(90deg,#000 0 14px,transparent 14px 18px)}
+.mix{display:block;height:10px;background:linear-gradient(90deg,var(--accent) var(--c),var(--danger) 0);border:0}
+.mixlabel{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-top:.2rem;letter-spacing:.05em}
+.gauge .stack{min-width:0}
+
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);background:var(--surface)}
+@media (max-width:760px){.facts{grid-template-columns:minmax(0,1fr)}}
+.fact{padding:1.1rem 1.2rem;border-bottom:1px solid var(--line);min-width:0}
+.facts .fact:nth-child(odd){border-right:1px solid var(--line)}
+@media (max-width:760px){.facts .fact:nth-child(odd){border-right:0}}
+.fact.wide{grid-column:1/-1;border-right:0!important}
+.fact h3{font-family:var(--mono);font-size:.76rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+.fact p:last-child,.fact ul:last-child,.fact ol:last-child{margin-bottom:0}
+.fact ul,.fact ol{margin:0 0 .6rem;padding-left:1.2rem}
+.fact li{margin-bottom:.35rem}
+.facts{border-bottom:0}
+.facts .fact:last-child,.facts .fact:nth-last-child(2):nth-child(odd){border-bottom:1px solid var(--line)}
+.ladder{counter-reset:s;list-style:none;padding-left:0!important}
+.ladder li{counter-increment:s;display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.4rem}
+.ladder li::before{content:counter(s);font-family:var(--mono);color:var(--accent);font-weight:500}
+
+/* Compare table */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:.92rem}
+th,td{text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+tbody th{font-family:var(--display);font-size:1rem;letter-spacing:0;text-transform:none;color:var(--fg);font-weight:750}
+tr:last-child td,tr:last-child th{border-bottom:0}
+
+.rec{background:var(--fill);color:var(--on-fill);padding:1.4rem 1.5rem;margin-top:1rem}
+.rec h3{font-size:1.5rem;font-weight:800;margin-bottom:.6rem}
+.rec p{max-width:70ch}
+.rec .mono{color:var(--on-fill);opacity:.75}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem;margin-top:1rem}
+.phases > *{min-width:0}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="wrap">
+    <div class="docctl mono"><span>Form GD-01</span><span>Rev. A</span><span>05 Dec 2026</span><span>Status: concept review</span></div>
+    <h1>Backrooms: Five Game Concepts</h1>
+    <p class="lede">An open world 3D exploration game set in the Backrooms. Ultra realistic, creepy first, a little bit scary second. Five directions, each with its own player role, world structure, threat, and first playable.</p>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Sections">
+  <ul>
+    <li><a href="#foundation">Foundation</a></li>
+    <li><a href="#hum">Hum</a></li>
+    <li><a href="#exposure">Exposure</a></li>
+    <li><a href="#nightshift">Night Shift</a></li>
+    <li><a href="#drift">Drift</a></li>
+    <li><a href="#deadair">Dead Air</a></li>
+    <li><a href="#compare">Compare</a></li>
+    <li><a href="#pick">Recommendation</a></li>
+  </ul>
+</nav>
+
+<section id="foundation">
+  <div class="sec-head"><h2>Shared foundation</h2><span class="mono">Applies to all five</span></div>
+  <p>Every concept below sits on the same technical and design base. The concepts differ in what the player does and what hunts them. The way the game looks, sounds, and scares is decided once.</p>
+  <div class="cols">
+    <div class="box">
+      <h3>Engine and look</h3>
+      <ul>
+        <li><strong>Unreal Engine 5</strong> as the target. Lumen gives realistic bounced light, so yellow wallpaper tints the whole room. Nanite handles dense carpet, ceiling tile, and concrete detail.</li>
+        <li>Hardware ray-traced reflections for wet carpet, polished tile, and pool water.</li>
+        <li>Fluorescent lights driven by light functions: slow hum, rare stutter, a bank of tubes failing one by one.</li>
+        <li>Camera model: auto-exposure that hunts, mild lens dirt, film grain, no big bloom.</li>
+        <li>UE5 wants an RTX-class GPU with 12 GB or more of VRAM and 32 GB RAM. Until that machine exists, prove the mood in a browser prototype (Three.js) and move to Unreal for the vertical slice.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Realism pipeline</h3>
+      <ul>
+        <li>Scan real spaces. Photograph and video empty offices, parking structures, hotel corridors, and pool halls after hours, then turn them into tileable materials and decals. It beats stock assets and makes the game look specific.</li>
+        <li>Wear and grime are authored as layers: foot traffic paths, water stains under vents, tape residue, scuffs at door height.</li>
+        <li>Furniture and clutter come from a small library of real objects, reused with variation, never perfectly clean.</li>
+        <li>Light is the main art tool. Few colors, one dominant lamp temperature per zone.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Open world structure</h3>
+      <ul>
+        <li>Wide, not tall. A seeded, endless horizontal sprawl built with World Partition and the Procedural Content Generation framework.</li>
+        <li>Rooms and corridors are generated from hand-built modules, so layouts feel plausible and never repeat visibly.</li>
+        <li>Hand-authored landmarks (a stairwell, a lit atrium, a drained pool) are placed on top. They give the player something to navigate by and something to remember.</li>
+        <li>Zones change the rules: yellow offices, concrete garages, pipe tunnels, pool halls, hotel floors, a dead mall.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>How the fear is built</h3>
+      <ul>
+        <li>An AI director tracks tension. After a scare it enforces quiet, then slowly lets dread climb again.</li>
+        <li>Wrongness before threat: a door that was open is now closed, a chair rotated, a light off that was on.</li>
+        <li>Sound design carries half the fear: a 60 Hz hum, convolution reverb that matches room size, and distant noises with no source.</li>
+        <li>Entities are original designs. Use the Backrooms' shared tropes (noclip, levels, almond water) and invent your own creatures, so the game has its own identity and no IP entanglement with existing films.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Player safety and comfort</h3>
+      <ul>
+        <li>Photosensitivity setting that disables strobing and limits light flicker. Flickering light is core to this world, so it needs a real option.</li>
+        <li>Scare intensity slider (atmosphere only, standard, full chases), motion sickness options, and subtitles for every sound cue.</li>
+        <li>Target 60 fps on an RTX 4070-class card with upscaling, and a low preset that keeps the mood.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- CONCEPT 1 -->
+<article id="hum" class="concept">
+  <div class="mono">Concept 1 · Slow-burn survival exploration</div>
+  <div class="concept-top">
+    <div>
+      <h2>Hum</h2>
+      <p class="tagline">Walk. Notice. Don't be noticed. Nothing here is trying to kill you, until it is.</p>
+      <p>You step through the wall of a closed dental office and land in an endless yellow office floor. There are no objectives on screen, no weapons, and no map. The game is a long walk through a space that feels more wrong the longer you stay. The threat is a single entity that learns how you behave, and the fear comes from the moments it doesn't show up.</p>
+    </div>
+    <div class="gauges" aria-label="Concept ratings">
+      <div class="gauge"><span class="mono">Fear mix</span><div class="stack"><span class="mix" style="--c:85%"></span><div class="mixlabel"><span>Creepy 85</span><span>Scary 15</span></div></div></div>
+      <div class="gauge"><span class="mono">Scope</span><span class="pips" style="--n:2" role="img" aria-label="Scope 2 of 5"></span></div>
+      <div class="gauge"><span class="mono">Open-world fit</span><span class="pips" style="--n:5" role="img" aria-label="Open-world fit 5 of 5"></span></div>
+      <div class="gauge"><span class="mono">Tech risk</span><span class="pips" style="--n:2" role="img" aria-label="Tech risk 2 of 5"></span></div>
+    </div>
+  </div>
+  <div class="facts">
+    <div class="fact"><h3>You play as</h3><p>An unnamed person with a flashlight, a notebook, chalk, and almond water. There is no combat. Your only tools are caution and attention.</p></div>
+    <div class="fact"><h3>The world</h3><p>One continuous seeded sprawl across six zones: yellow offices, concrete garage, pipe tunnels, pool halls, hotel floors, dead mall. Zones blend at the seams through damaged walls and stairwells you can fall through.</p></div>
+    <div class="fact"><h3>Core loop</h3><ul><li>Choose a direction and walk.</li><li>Read the space: wear patterns, graffiti, supply drops left by earlier wanderers.</li><li>Manage three quiet meters: Grip (sanity), thirst, light.</li><li>Find a way down to the next zone, then repeat in a harsher place.</li></ul></div>
+    <div class="fact"><h3>What hunts you</h3><p><strong>The Occupant.</strong> It rarely shows itself. It follows noise, repeated routes, and your light. Standing still in the dark makes you safer, but Grip falls the longer you do it, so the game constantly asks you to choose between two kinds of fear.</p></div>
+    <div class="fact"><h3>How it looks real</h3><p>Wide shots of a long corridor, deep carpet texture, specular wet patches, a ceiling that runs out of the lamp's reach. Each zone has one lamp color and one stain pattern. Realism is quiet and unflattering.</p></div>
+    <div class="fact"><h3>How it sounds</h3><p>The hum is a living instrument: pitch shifts with your Grip, drops out when the entity is close, and returns too loudly afterwards. Footsteps change with carpet, tile, and wet concrete, and a second set of steps sometimes lags yours by half a beat.</p></div>
+    <div class="fact"><h3>Fear ladder</h3>
+      <ol class="ladder"><li>A room that is slightly the wrong size.</li><li>Evidence of other people: a warm mug, a recent footprint.</li><li>Sounds from behind you, never from a place you can check.</li><li>A silhouette at the far end of a corridor that is gone when you look again.</li><li>One short chase, with a hiding mechanic and no combat.</li></ol></div>
+    <div class="fact"><h3>Progression</h3><p>There are no levels or skills. You progress by learning: which noises attract it, what lamp colors mean, how zones link. Notes you write in the notebook are kept between runs, so the world gets smaller in your head and larger on the page.</p></div>
+    <div class="fact"><h3>First playable</h3><p>One 300 m by 300 m yellow zone, three landmarks, a hum that reacts to Grip, and a single stalking encounter. About 10 minutes of play. The goal is to confirm that walking alone in this space is already unsettling.</p></div>
+    <div class="fact"><h3>Risks</h3><p>Content can feel thin after two hours if zones don't change rules. The answer is one defining mechanic per zone (pools: breath, garage: echo, pipes: heat) and a good director.</p></div>
+  </div>
+</article>
+
+<!-- CONCEPT 2 -->
+<article id="exposure" class="concept">
+  <div class="mono">Concept 2 · Documentary horror</div>
+  <div class="concept-top">
+    <div>
+      <h2>Exposure</h2>
+      <p class="tagline">The creature only appears on tape. Then the tape is the only thing you trust.</p>
+      <p>You carry a camcorder and a limited stack of tapes. Your job is to record what's in the space and bring it back. The world is photoreal, but the game really lives in the viewfinder and on the playback monitor, where you find things you didn't see while filming. The scariest moments happen when you rewind.</p>
+    </div>
+    <div class="gauges" aria-label="Concept ratings">
+      <div class="gauge"><span class="mono">Fear mix</span><div class="stack"><span class="mix" style="--c:60%"></span><div class="mixlabel"><span>Creepy 60</span><span>Scary 40</span></div></div></div>
+      <div class="gauge"><span class="mono">Scope</span><span class="pips" style="--n:3" role="img" aria-label="Scope 3 of 5"></span></div>
+      <div class="gauge"><span class="mono">Open-world fit</span><span class="pips" style="--n:4" role="img" aria-label="Open-world fit 4 of 5"></span></div>
+      <div class="gauge"><span class="mono">Tech risk</span><span class="pips" style="--n:3" role="img" aria-label="Tech risk 3 of 5"></span></div>
+    </div>
+  </div>
+  <div class="facts">
+    <div class="fact"><h3>You play as</h3><p>A field documentarian for an organization that never explains itself. You carry a camcorder, spare batteries, tapes, a light, and a handheld monitor for playback. Your hands and camera are always in frame.</p></div>
+    <div class="fact"><h3>The world</h3><p>The same endless sprawl as Hum, structured as assignments. Each tape is a mission: film a stairwell that shouldn't exist, record a corridor at three different times, capture proof of a room that moves.</p></div>
+    <div class="fact"><h3>Core loop</h3><ul><li>Pick a brief and walk to the site.</li><li>Record. Tape and battery are finite, so you choose what to film.</li><li>Return to a safe room and review the footage on a CRT.</li><li>Spot what you missed, then go back out to confirm it.</li></ul></div>
+    <div class="fact"><h3>What hunts you</h3><p><strong>The Passenger.</strong> It appears in footage first, small and far, then closer in each take. When it reaches the lens in a recording, it is close in the world. You learn to read the tape as a warning system.</p></div>
+    <div class="fact"><h3>How it looks real</h3><p>Two looks run together: the photoreal world on a plain monitor, and the viewfinder with timecode, battery icon, rolling shutter, tape noise, focus hunting, and a low-light grain model. Both are driven by the same lighting, so footage feels like an honest capture of what happened.</p></div>
+    <div class="fact"><h3>How it sounds</h3><p>Tape audio is separate from the world's audio. Playback adds a second layer of sound that wasn't there when you recorded, such as breathing behind the microphone. Headphones matter here.</p></div>
+    <div class="fact"><h3>Fear ladder</h3>
+      <ol class="ladder"><li>Playback shows a door open that you remember closing.</li><li>A figure in the background of a frame you filmed twice.</li><li>The footage skips and the timecode jumps forward.</li><li>The Passenger is in the lens, then in the room when you lower the camera.</li><li>The camera dies, and you're left with the world and nothing to see it through.</li></ol></div>
+    <div class="fact"><h3>Progression</h3><p>Tapes you complete unlock further sites and upgrades: a better lens, night mode, a longer battery, a directional microphone. Your reel is a shareable highlight cut, so every player ends up with a short horror film of their own run.</p></div>
+    <div class="fact"><h3>First playable</h3><p>One site, one tape, a working viewfinder and a playback station. A scripted background figure appears only in the second recording of the same hallway. If that moment lands, the concept holds.</p></div>
+    <div class="fact"><h3>Risks</h3><p>Two render paths cost performance, and the review loop can slow a pure exploration game. Keep playback short and make it optional between assignments.</p></div>
+  </div>
+</article>
+
+<!-- CONCEPT 3 -->
+<article id="nightshift" class="concept">
+  <div class="mono">Concept 3 · Work-sim horror</div>
+  <div class="concept-top">
+    <div>
+      <h2>Night Shift</h2>
+      <p class="tagline">You're not lost. You're on the clock, and the handbook says what to do.</p>
+      <p>You are a contract custodian assigned to a facility that never ends. Work orders arrive on a handheld: replace a ceiling tile, mop a spill, restock a supply closet, check a dead light. Each shift the building gets a little less honest, and the employee handbook gets a few new rules you must follow without knowing why.</p>
+    </div>
+    <div class="gauges" aria-label="Concept ratings">
+      <div class="gauge"><span class="mono">Fear mix</span><div class="stack"><span class="mix" style="--c:70%"></span><div class="mixlabel"><span>Creepy 70</span><span>Scary 30</span></div></div></div>
+      <div class="gauge"><span class="mono">Scope</span><span class="pips" style="--n:4" role="img" aria-label="Scope 4 of 5"></span></div>
+      <div class="gauge"><span class="mono">Open-world fit</span><span class="pips" style="--n:3" role="img" aria-label="Open-world fit 3 of 5"></span></div>
+      <div class="gauge"><span class="mono">Tech risk</span><span class="pips" style="--n:2" role="img" aria-label="Tech risk 2 of 5"></span></div>
+    </div>
+  </div>
+  <div class="facts">
+    <div class="fact"><h3>You play as</h3><p>A night-shift custodian with a cart, keys, a handheld, and a pager. You're allowed to be here. That is what makes the place feel so wrong.</p></div>
+    <div class="fact"><h3>The world</h3><p>A single enormous facility organized into wings (offices, loading docks, locker rooms, a pool, a cafeteria) linked by freight elevators and shuttles. Each wing is a large open map with its own routes and tasks.</p></div>
+    <div class="fact"><h3>Core loop</h3><ul><li>Take work orders at the dispatch desk.</li><li>Travel to a wing and do the job, with real physics-based interactions.</li><li>Apply the handbook's rules: some tasks must be skipped, some doors must stay shut.</li><li>Clock out, get paid, buy supplies from the break-room vending machine.</li></ul></div>
+    <div class="fact"><h3>What hunts you</h3><p><strong>The Auditor.</strong> It enforces the rules. Break one and it comes to you. The handbook has a rule list that changes quietly, so you learn to check it often. Coworkers heard on the radio provide warnings that may or may not be true.</p></div>
+    <div class="fact"><h3>How it looks real</h3><p>Prop-level detail does the work: wet floor signs, mop bucket water, key rings, laminated notices with typos, handwritten shift notes. Ray-traced reflections on mopped floors make every task visually satisfying and every dark patch worse.</p></div>
+    <div class="fact"><h3>How it sounds</h3><p>Rolling cart wheels, a mop in a bucket, pager beeps, a radio that picks up the same coworker's voice from two places at once. Silence between tasks is the scare.</p></div>
+    <div class="fact"><h3>Fear ladder</h3>
+      <ol class="ladder"><li>A work order for a room that was cleaned an hour ago.</li><li>A handbook rule that contradicts yesterday's.</li><li>A second custodian you can see but who never answers the radio.</li><li>A task you were told to skip is the only way forward.</li><li>The Auditor starts a formal review, in person.</li></ol></div>
+    <div class="fact"><h3>Progression</h3><p>Shifts escalate across a campaign of about ten nights. Pay buys better tools and unlocks new wings. The handbook is both your save file and your puzzle: players fill in margin notes that matter on later nights.</p></div>
+    <div class="fact"><h3>First playable</h3><p>One office wing, three work orders, one handbook rule, and one rule-break consequence. If doing a boring task in this place is tense, the formula works.</p></div>
+    <div class="fact"><h3>Risks</h3><p>Content-heavy: tasks, dialogue, and rule variations all need writing and testing. The most open-world-light of the five, so it fits best as a hub-based game.</p></div>
+  </div>
+</article>
+
+<!-- CONCEPT 4 -->
+<article id="drift" class="concept">
+  <div class="mono">Concept 4 · Cartography and impossible space</div>
+  <div class="concept-top">
+    <div>
+      <h2>Drift</h2>
+      <p class="tagline">The map is the only thing that stays true, and you draw it by hand.</p>
+      <p>You're a surveyor mapping a place whose geometry refuses to hold still. Corridors lengthen when you aren't looking. Doors lead somewhere new on return. Your paper map is not an aid. It's the lock that keeps a region stable, and it's the only record of where you've been.</p>
+    </div>
+    <div class="gauges" aria-label="Concept ratings">
+      <div class="gauge"><span class="mono">Fear mix</span><div class="stack"><span class="mix" style="--c:65%"></span><div class="mixlabel"><span>Creepy 65</span><span>Scary 35</span></div></div></div>
+      <div class="gauge"><span class="mono">Scope</span><span class="pips" style="--n:4" role="img" aria-label="Scope 4 of 5"></span></div>
+      <div class="gauge"><span class="mono">Open-world fit</span><span class="pips" style="--n:5" role="img" aria-label="Open-world fit 5 of 5"></span></div>
+      <div class="gauge"><span class="mono">Tech risk</span><span class="pips" style="--n:5" role="img" aria-label="Tech risk 5 of 5"></span></div>
+    </div>
+  </div>
+  <div class="facts">
+    <div class="fact"><h3>You play as</h3><p>A land surveyor with a tape measure, plumb bob, laser rangefinder, tripod, marker stakes, and a bound field book. Real surveying instruments make the fantasy feel specific.</p></div>
+    <div class="fact"><h3>The world</h3><p>A vast Backrooms that rewrites itself in regions. Within a stable bubble (around a stake you planted) space is consistent. Outside it, layouts reroll when out of sight, so you can never trust a remembered route.</p></div>
+    <div class="fact"><h3>Core loop</h3><ul><li>Plant a stake to anchor a region.</li><li>Measure rooms and sightlines, then sketch them in the field book.</li><li>Check your sketch against reality: do the numbers still add up?</li><li>Extend a chain of stakes outward and find the next landmark.</li></ul></div>
+    <div class="fact"><h3>What hunts you</h3><p><strong>The Misalignment.</strong> A presence that lives where measurements disagree. It appears when your map and the space contradict each other, so sloppy surveying draws it in and careful surveying keeps it away. It is felt before it is seen: vertigo, a door frame that is slightly too tall.</p></div>
+    <div class="fact"><h3>How it looks real</h3><p>The world is clean and photoreal so that small violations read loudly: a hallway ten percent longer, a ceiling a hand-width lower, a door that casts a shadow in the wrong direction. Realism is the setup that makes impossible geometry frightening.</p></div>
+    <div class="fact"><h3>How it sounds</h3><p>Reverb gives away the truth: the sound of a room doesn't match the room you see. Echo delay is wrong by a few milliseconds, and your own steps arrive late in places that look small.</p></div>
+    <div class="fact"><h3>Fear ladder</h3>
+      <ol class="ladder"><li>Your measured length disagrees with the last one by a few centimeters.</li><li>A door you stakes beside now opens onto a different room.</li><li>A corridor loops back to the wrong end.</li><li>Your own stake is somewhere it shouldn't be.</li><li>The Misalignment crosses into your bubble.</li></ol></div>
+    <div class="fact"><h3>Progression</h3><p>Longer stake chains unlock larger stable regions and better instruments (a theodolite, a drone-less aerial photo from a tall landmark). Your finished field book is a real, readable map the player made, and it works as the game's save record.</p></div>
+    <div class="fact"><h3>First playable</h3><p>A single stable bubble with one unstable corridor that visibly rerolls when you turn away. If players start taking measurements without being told to, the hook works.</p></div>
+    <div class="fact"><h3>Risks</h3><p>The hardest build of the five. Cell swapping out of view, seamless streaming, and keeping the map UI readable all need R&amp;D. Prototype the rerolling-hallway trick before committing to the concept.</p></div>
+  </div>
+</article>
+
+<!-- CONCEPT 5 -->
+<article id="deadair" class="concept">
+  <div class="mono">Concept 5 · Co-op social horror</div>
+  <div class="concept-top">
+    <div>
+      <h2>Dead Air</h2>
+      <p class="tagline">It can hear you. It learns what your friends sound like.</p>
+      <p>One to four players drop into the Backrooms with radios and a mission: reach a transmitter and call for extraction. Proximity voice chat is the main mechanic. The farther apart you are, the more you rely on radio, and the more static there is. The entity listens to your microphones and eventually speaks back in your friends' voices.</p>
+    </div>
+    <div class="gauges" aria-label="Concept ratings">
+      <div class="gauge"><span class="mono">Fear mix</span><div class="stack"><span class="mix" style="--c:45%"></span><div class="mixlabel"><span>Creepy 45</span><span>Scary 55</span></div></div></div>
+      <div class="gauge"><span class="mono">Scope</span><span class="pips" style="--n:5" role="img" aria-label="Scope 5 of 5"></span></div>
+      <div class="gauge"><span class="mono">Open-world fit</span><span class="pips" style="--n:4" role="img" aria-label="Open-world fit 4 of 5"></span></div>
+      <div class="gauge"><span class="mono">Tech risk</span><span class="pips" style="--n:4" role="img" aria-label="Tech risk 4 of 5"></span></div>
+    </div>
+  </div>
+  <div class="facts">
+    <div class="fact"><h3>You play as</h3><p>A member of a small expedition team. Each player carries a radio and one role tool: lantern, rope, medkit, or signal flare. Roles are light, so the real roles come from who talks and who stays quiet.</p></div>
+    <div class="fact"><h3>The world</h3><p>A seeded expedition map generated per run from the shared sprawl. A camp at the edge acts as the base. Between camp and the transmitter are landmarks, supply caches, and zones that raise the stakes.</p></div>
+    <div class="fact"><h3>Core loop</h3><ul><li>Leave camp with a short supply list.</li><li>Split up to scout, staying in range of the radio.</li><li>Keep your voices low: loud talk draws attention.</li><li>Reach the transmitter, hold out while it connects, and get everyone back.</li></ul></div>
+    <div class="fact"><h3>What hunts you</h3><p><strong>The Listener.</strong> It tracks microphone loudness and radio chatter. Late in a run it starts replaying recorded fragments of your own team's speech from places where nobody is standing. Players have to decide in real time which voice is real.</p></div>
+    <div class="fact"><h3>How it looks real</h3><p>Same pipeline as the others, with lights as shared resources: a lantern you hold also shows where you are. Players at a distance see each other as a small, warm light, which is both comforting and a target.</p></div>
+    <div class="fact"><h3>How it sounds</h3><p>Spatial voice with realistic room reverb, radio filtering, and static that rises near the entity. Sound is the entire game: a good mix is the difference between fear and noise.</p></div>
+    <div class="fact"><h3>Fear ladder</h3>
+      <ol class="ladder"><li>Static on the radio in a place with no interference.</li><li>A teammate's voice answers a question nobody asked.</li><li>Two copies of the same teammate speak at once.</li><li>A voice calls for help from a direction no one has explored.</li><li>The Listener starts to hunt the loudest player.</li></ol></div>
+    <div class="fact"><h3>Progression</h3><p>Expeditions earn camp upgrades and gear, and unlock deeper maps. Because horror shared with friends is the draw, the loop favors short sessions of 25 to 40 minutes that streamers can run again and again.</p></div>
+    <div class="fact"><h3>First playable</h3><p>Two players, one small map, proximity voice, a radio, and a Listener that reacts to loudness. No voice mimicry yet. Playtest with real friends before building anything else.</p></div>
+    <div class="fact"><h3>Risks</h3><p>Multiplayer is the largest cost: replication, voice, matchmaking, and a smaller audience for a hard-launch co-op game. Voice recording and playback needs clear consent and privacy handling. Best as a second game after one of the single-player concepts.</p></div>
+  </div>
+</article>
+
+<section id="compare">
+  <div class="sec-head"><h2>Side by side</h2><span class="mono">Solo build, one developer</span></div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Concept</th><th>Feels like</th><th>Best at</th><th>Hardest part</th><th>Time to first playable</th></tr></thead>
+      <tbody>
+        <tr><th>Hum</th><td>A long, lonely walk</td><td>Pure atmosphere and open-world exploration</td><td>Keeping hours of play fresh</td><td>2 to 4 weeks</td></tr>
+        <tr><th>Exposure</th><td>Found-footage horror you control</td><td>Memorable scare moments, shareable clips</td><td>Two render looks, playback pacing</td><td>4 to 6 weeks</td></tr>
+        <tr><th>Night Shift</th><td>A workplace gone wrong</td><td>Structure, writing, clear goals</td><td>Content volume</td><td>4 to 6 weeks</td></tr>
+        <tr><th>Drift</th><td>A puzzle in a space that lies</td><td>Original mechanic, strong hook</td><td>Non-Euclidean tech and map UI</td><td>6 to 10 weeks</td></tr>
+        <tr><th>Dead Air</th><td>A night in with friends</td><td>Replay and streaming</td><td>Netcode, voice, audience size</td><td>8 to 12 weeks</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="pick">
+  <div class="sec-head"><h2>Recommendation</h2><span class="mono">Where to start</span></div>
+  <div class="rec">
+    <div class="mono">Suggested path</div>
+    <h3>Build Hum's world with Exposure's camera.</h3>
+    <p>Hum gives the open world, the quiet dread, and the lowest build risk. Exposure's camera gives it a clear tool, a reason to look closely, and a built-in way to scare players after the fact. Together they are the game you described: a huge, real-looking Backrooms to explore, a creepy default mood, and a few well-placed scares.</p>
+    <p>Night Shift is the best pick if you'd rather have goals and writing. Drift is the most original, if you're willing to spend weeks on the tech before knowing it works. Dead Air is a good second title once the first one's world exists.</p>
+  </div>
+  <div class="phases">
+    <div class="box"><div class="mono">Phase 0 · about 2 weeks</div><h3>Mood prototype</h3><ul><li>Browser build: one corridor, fog, flicker, hum.</li><li>Test whether walking in it is unsettling.</li><li>Decide zone color and lamp language.</li></ul></div>
+    <div class="box"><div class="mono">Phase 1 · 6 to 8 weeks</div><h3>Vertical slice</h3><ul><li>Move to Unreal 5. One zone, procedural rooms, three landmarks.</li><li>Stalker AI plus tension director.</li><li>Camcorder and playback station.</li></ul></div>
+    <div class="box"><div class="mono">Phase 2 · 3 months</div><h3>Zones and systems</h3><ul><li>Add garage, pipes, and pool zones, each with one rule.</li><li>Full audio pass, comfort settings, performance tuning.</li><li>Closed playtest with ten people.</li></ul></div>
+    <div class="box"><div class="mono">Phase 3 · after that</div><h3>Release path</h3><ul><li>Trailer built from real in-game footage.</li><li>Steam page and wishlist campaign early.</li><li>Consider a co-op expansion.</li></ul></div>
+  </div>
+  <footer class="mono">Form GD-01 · Concept review copy · Edit freely</footer>
+</section>
+</div>

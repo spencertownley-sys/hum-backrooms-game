@@ -1,0 +1,429 @@
+<title>Hum Design Doc</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: same facilities-document system as the concept review (Form GD-01), now as the full
+   design record for the chosen game. Level plan runs as a descent: one band per level, numbered downward. */
+:root{
+  --bg:#f0ebcf; --surface:#f8f4de; --fg:#241f0c; --muted:#675f35; --line:#cdc58d;
+  --accent:#7d6200; --fill:#d9c34a; --on-fill:#241f0c; --danger:#8c2f1b; --glow:#fff9c4;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12110a; --surface:#1b1a0f; --fg:#ebe5bd; --muted:#a39d73; --line:#3a361d;
+    --accent:#d8c441; --fill:#d8c441; --on-fill:#12110a; --danger:#e07a5a; --glow:#4a4618;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12110a; --surface:#1b1a0f; --fg:#ebe5bd; --muted:#a39d73; --line:#3a361d;
+  --accent:#d8c441; --fill:#d8c441; --on-fill:#12110a; --danger:#e07a5a; --glow:#4a4618;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--body); font-size:16px; line-height:1.6;
+  padding-block:0 4rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  margin:0;
+}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+p{margin:0 0 .9rem;max-width:68ch}
+a{color:var(--accent)}
+.mono{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+.hero{
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  padding-inline:max(16px,env(safe-area-inset-left,0px));
+  padding-top:calc(env(safe-area-inset-top,0px) + 2.4rem);
+  padding-bottom:2.4rem;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 0%, var(--glow), transparent 70%),
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0/120px 120px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/120px 120px,
+    var(--bg);
+  border-bottom:1px solid var(--line);
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));
+}
+.docctl{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;margin-bottom:1.6rem}
+.hero h1{font-size:clamp(2.6rem,9vw,5.6rem);font-weight:850;font-stretch:112%;letter-spacing:-.02em;margin-bottom:1rem}
+.hero p.lede{font-size:1.15rem;max-width:58ch}
+.locked{display:inline-flex;flex-wrap:wrap;gap:.4rem 1.2rem;border:1px solid var(--line);background:var(--surface);padding:.6rem .9rem;margin-top:.4rem}
+.locked span{font-family:var(--mono);font-size:.74rem;letter-spacing:.06em}
+.locked b{color:var(--accent);font-weight:500}
+
+nav.jump{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:5;
+  background:var(--bg); border-bottom:1px solid var(--line);
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  padding:.6rem max(16px,env(safe-area-inset-left,0px));
+}
+nav.jump ul{list-style:none;margin:0 auto;padding:0;display:flex;gap:.5rem;overflow-x:auto;max-width:1040px}
+nav.jump a{
+  display:block;white-space:nowrap;text-decoration:none;color:var(--fg);
+  font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;
+  padding:.35rem .7rem;border:1px solid var(--line);background:var(--surface);
+}
+nav.jump a:hover,nav.jump a:focus-visible{background:var(--fill);color:var(--on-fill);outline:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+
+section{padding-top:3.2rem;scroll-margin-top:3.6rem}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem;margin-bottom:1.1rem}
+.sec-head h2{font-size:clamp(1.9rem,5vw,3rem);font-weight:800;font-stretch:108%}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:1rem}
+.cols > *{min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);padding:1.1rem 1.2rem}
+.box h3{font-size:1.1rem;font-weight:750;margin-bottom:.6rem}
+.box ul,.box ol{margin:0;padding-left:1.1rem}
+.box li{margin-bottom:.4rem}
+.box li:last-child{margin-bottom:0}
+.box .mono{display:block;margin-bottom:.4rem}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:.92rem}
+th,td{text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+tbody th{font-family:var(--display);font-size:1rem;color:var(--fg);font-weight:750}
+tr:last-child td,tr:last-child th{border-bottom:0}
+
+/* Level descent bands */
+.level{border:1px solid var(--line);background:var(--surface);margin-bottom:1rem;display:grid;grid-template-columns:5.5rem minmax(0,1fr);}
+.level .depth{
+  border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;
+  font-family:var(--display);font-weight:850;font-size:2rem;background:linear-gradient(var(--glow),transparent);
+}
+.level .depth .mono{font-size:.62rem}
+.level .lbody{padding:1.1rem 1.2rem;min-width:0}
+.level h3{font-size:1.5rem;font-weight:800;margin-bottom:.2rem}
+.level .rule{color:var(--muted);font-size:.95rem;margin-bottom:.8rem}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.8rem 1.4rem}
+.lgrid > div{min-width:0}
+.lgrid h4{font-family:var(--mono);font-size:.7rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.3rem}
+.lgrid p{font-size:.92rem;margin:0}
+@media (max-width:560px){.level{grid-template-columns:3.4rem minmax(0,1fr)}.level .depth{font-size:1.4rem}}
+
+.rec{background:var(--fill);color:var(--on-fill);padding:1.4rem 1.5rem;margin-top:1rem}
+.rec h3{font-size:1.4rem;font-weight:800;margin-bottom:.6rem}
+.rec p{max-width:70ch}
+.rec .mono{color:var(--on-fill);opacity:.75}
+.rec ul{margin:.4rem 0 0;padding-left:1.2rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div class="wrap">
+    <div class="docctl mono"><span>Form GD-02</span><span>Rev. A</span><span>06 Dec 2026</span><span>Status: design locked, build phase</span></div>
+    <h1>Hum</h1>
+    <p class="lede">Full design record for the chosen game: an open world Backrooms descent where you only walk — until the game teaches you to run — and your flashlight is a resource that can die in your hand.</p>
+    <div class="locked" role="group" aria-label="Locked mood settings from the Phase 0 test">
+      <span>Mood locked from Phase 0</span>
+      <span><b>fog</b> 0.062</span><span><b>flicker</b> 0.90</span><span><b>hum</b> 0.75</span><span><b>lamp</b> 0.32 warm</span>
+    </div>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Sections">
+  <ul>
+    <li><a href="#pillars">Pillars</a></li>
+    <li><a href="#player">Player</a></li>
+    <li><a href="#flashlight">Flashlight</a></li>
+    <li><a href="#abilities">Abilities</a></li>
+    <li><a href="#levels">Levels</a></li>
+    <li><a href="#occupant">The Occupant</a></li>
+    <li><a href="#perks">Perks</a></li>
+    <li><a href="#meta">Death &amp; meta</a></li>
+    <li><a href="#story">Story</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+  </ul>
+</nav>
+
+<section id="pillars">
+  <div class="sec-head"><h2>Vision and pillars</h2><span class="mono">What every decision answers to</span></div>
+  <p>One player, no weapons, an endless office that gets less honest the deeper you go. The win condition is reaching Level 5's exit with your mind intact. Every system below serves four pillars:</p>
+  <div class="cols">
+    <div class="box"><h3>1 · The space is the monster</h3><p>The Occupant appears rarely. The architecture, the light, and the hum do most of the frightening. If a room can scare you with nothing in it, the game is working.</p></div>
+    <div class="box"><h3>2 · Slow is the default</h3><p>You walk. Running doesn't exist until the game grants it, and when it arrives it costs something. The player's pace is the horror pace.</p></div>
+    <div class="box"><h3>3 · Light is life, and it runs out</h3><p>Every light the player controls is fed by a resource. Darkness is never a game-over, but everything bad prefers it.</p></div>
+    <div class="box"><h3>4 · Knowledge is the real progression</h3><p>No XP bar. You get better by learning the world's rules, and the notebook makes that learning permanent across deaths.</p></div>
+  </div>
+</section>
+
+<section id="player">
+  <div class="sec-head"><h2>Player and stats</h2><span class="mono">Three meters, no HUD numbers</span></div>
+  <p>Three stats, all shown diegetically — through the body, the hands, and the sound, never as bars. Pausing shows exact values, so checking your condition is itself a small act of stopping in a dangerous place.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Stat</th><th>What it is</th><th>Drains when</th><th>Restores when</th><th>You feel it as</th><th>At zero</th></tr></thead>
+      <tbody>
+        <tr><th>Grip</th><td>Hold on reality</td><td>Darkness, Occupant nearby, witnessing wrongness, sprinting (later)</td><td>Standing in steady light, drinking almond water, writing in the notebook</td><td>Breathing, hum detunes, edges of vision crawl, hands shake</td><td>Blackout — you wake somewhere else, notebook intact</td></tr>
+        <tr><th>Hydration</th><td>Water in the body</td><td>Time; fast in hot zones (Level 2)</td><td>Almond water, found bottles</td><td>Dry swallow sounds, slower walk, screen pulse</td><td>Grip drains twice as fast until you drink</td></tr>
+        <tr><th>Charge</th><td>Flashlight battery</td><td>Flashlight on; faster on high beam (upgrade)</td><td>Battery cells found on the floor, hand-crank (upgrade)</td><td>Beam dims and stutters below 30%</td><td>Light dies with an audible clunk; see Flashlight</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="flashlight">
+  <div class="sec-head"><h2>Flashlight spec</h2><span class="mono">Your decision, now a system</span></div>
+  <div class="cols">
+    <div class="box">
+      <h3>Behavior</h3>
+      <ul>
+        <li>Bright, hard beam — brighter than the ceiling lamps, so turning it on always feels like a real decision.</li>
+        <li>Charge drains only while it's on. Full charge lasts about 4 minutes of continuous use.</li>
+        <li>Below 30% the beam dims and stutters — the warning is the light itself, no icon.</li>
+        <li>At 0% it dies with a clunk and will not relight until you load a battery cell.</li>
+        <li>Battery cells lie on the floor, faintly phosphorescent so they read in the dark. Each restores 50%.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>The stat tie-in</h3>
+      <ul>
+        <li><strong>Steady Hands</strong> (a Grip threshold, not a separate skill): while Grip is above half, the beam is steady and drain is normal.</li>
+        <li>Below half Grip, your hands shake — the beam wavers, flicker starts earlier (at 45% charge), and drain runs about 25% faster because you keep thumbing the switch.</li>
+        <li>So the flashlight going out is usually the end of a chain the player caused: stayed dark too long, Grip fell, light got wasteful, light died. The game never has to explain it.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Upgrades (found, not bought)</h3>
+      <ul>
+        <li><strong>Deep-cycle cell</strong> (L1): capacity to ~6 minutes.</li>
+        <li><strong>High beam</strong> (L2): double brightness toggle, triple drain. The Occupant notices it from farther away.</li>
+        <li><strong>Hand-crank dynamo</strong> (L3): 60 seconds of loud cranking restores 25%. The noise carries.</li>
+        <li><strong>UV filter</strong> (L4): reveals marks and residue ordinary light can't, at +50% drain.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="abilities">
+  <div class="sec-head"><h2>Movement and abilities</h2><span class="mono">Run is earned, not given</span></div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Ability</th><th>Unlocked</th><th>What it does</th><th>Cost / catch</th></tr></thead>
+      <tbody>
+        <tr><th>Walk</th><td>Start</td><td>1.6 m/s. The only speed you have for the first two levels.</td><td>None. The game is tuned so walking is survivable — barely.</td></tr>
+        <tr><th>Crouch</th><td>Start</td><td>Slower, quieter, fits under fallen ceiling sections.</td><td>Can't see over desks.</td></tr>
+        <tr><th>Hold breath</th><td>Level 1</td><td>Silences you for ~8 seconds while the Occupant sweeps past.</td><td>Grip drains while held; release gasps if held too long.</td></tr>
+        <tr><th>Adrenaline (run)</th><td>Level 2, scripted</td><td>3.2 m/s sprint. Granted mid-chase during the Pipe Halls' first hunt — the game literally teaches you to run by making you need it.</td><td>Drains Grip while sprinting; footfalls are loud; sprinting with the flashlight on waves the beam wildly. Not a travel speed — a panic button.</td></tr>
+        <tr><th>Steady sprint</th><td>Perk, late</td><td>Sprint without the beam waving.</td><td>Perk slot (see Perks).</td></tr>
+        <tr><th>Vault</th><td>Level 3</td><td>Climb low walls and pool edges.</td><td>Loud landing.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="levels">
+  <div class="sec-head"><h2>Level plan</h2><span class="mono">Six levels, one descent</span></div>
+  <p>Each level is an open sprawl, not a corridor: the goal names what you're looking for, and finding it is navigation, attention, and luck. Each level adds one rule, one tool or ability, and one new Occupant behavior — never more.</p>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Level</span>0</div>
+    <div class="lbody">
+      <h3>The Offices</h3>
+      <p class="rule">Rule: the lights mostly work. This is the tutorial that never admits it's a tutorial.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Find the maintenance stairwell — a landmark rumor the first notes you find keep mentioning.</p></div>
+        <div><h4>You learn</h4><p>Walking pace, flashlight discipline, battery cells, almond water, the notebook.</p></div>
+        <div><h4>Occupant</h4><p>Distant only. Sounds, a silhouette at the end of a hall that's gone when you look again. It will not approach.</p></div>
+        <div><h4>Exit</h4><p>The stairwell door, locked until you've read three wanderers' notes (teaches: notes matter).</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Level</span>1</div>
+    <div class="lbody">
+      <h3>The Garage</h3>
+      <p class="rule">Rule: echo. Every footstep answers itself. Sound you make comes back wrong — and tells the Occupant where you are.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Restore power to the freight elevator: find three breaker rooms spread across the sprawl.</p></div>
+        <div><h4>You learn</h4><p>Hold breath. Crouch-walking to manage noise. First real darkness: whole wings unlit.</p></div>
+        <div><h4>Occupant</h4><p>Begins patrolling. Investigates sounds. First time you must hide and wait.</p></div>
+        <div><h4>Exit</h4><p>The freight elevator — a 90-second ride down in a steel box you can't leave. The game's first set piece.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Level</span>2</div>
+    <div class="lbody">
+      <h3>The Pipe Halls</h3>
+      <p class="rule">Rule: heat. Hydration drains fast, haze bends the air, and the hum is almost a voice down here.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Follow the water: trace the main line to the pump room, the only source of clean almond water refills.</p></div>
+        <div><h4>You learn</h4><p>Adrenaline. The first true chase happens here, scripted, in a straight hot corridor — and the run ability unlocks mid-chase, permanently.</p></div>
+        <div><h4>Occupant</h4><p>Hunts for the first time. After the scripted chase, chases can happen anywhere.</p></div>
+        <div><h4>Exit</h4><p>A drained cistern with a hatch at the bottom. You climb down into standing water sounds.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Level</span>3</div>
+    <div class="lbody">
+      <h3>The Pool Halls</h3>
+      <p class="rule">Rule: water and reflection. Warm tiled rooms, knee-deep water, and reflections that are a fraction of a second behind.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Drain the great pool: open four valves to expose the stairwell at its deep end.</p></div>
+        <div><h4>You learn</h4><p>Vault. Wading is slow and loud; routes trade speed against noise. Hand-crank dynamo found here.</p></div>
+        <div><h4>Occupant</h4><p>Uses reflections — you'll see it in water and mirrors before it's in the room. Checking reflections becomes a survival habit.</p></div>
+        <div><h4>Exit</h4><p>The exposed stair in the drained deep end, still dripping.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Level</span>4</div>
+    <div class="lbody">
+      <h3>The Hotel</h3>
+      <p class="rule">Rule: doors lie. Rooms re-seed when unobserved. The notebook's hand-drawn maps are the only stable record.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Find room 000. Door numbers are clues in a system you decode from notes and the UV filter's hidden marks.</p></div>
+        <div><h4>You learn</h4><p>UV filter. Mapping as a mechanic: marking doors with chalk pins them in place for a while.</p></div>
+        <div><h4>Occupant</h4><p>Knocks. Imitates sounds you've made — your own footsteps, your own gasp — from behind doors.</p></div>
+        <div><h4>Exit</h4><p>Room 000's closet, which is a service corridor that was always there.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Level</span>5</div>
+    <div class="lbody">
+      <h3>The Mall</h3>
+      <p class="rule">Rule: almost no light. A vast dead atrium where your flashlight is the only sun. Everything the game taught — charge, Grip, noise, running — is spent here.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Reach The Door: a lit exit sign on the far side of the atrium, visible from the start, miles of dark retail between.</p></div>
+        <div><h4>You learn</h4><p>Nothing new. The finale tests, it doesn't teach.</p></div>
+        <div><h4>Occupant</h4><p>Permanent presence. The ending sequence is a managed chase across the atrium where sprint, Grip, and your last batteries are one budget.</p></div>
+        <div><h4>Exit</h4><p>The Door. What's behind it depends on the state of your notebook — see Story.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="occupant">
+  <div class="sec-head"><h2>The Occupant</h2><span class="mono">One entity, five states</span></div>
+  <p>A single persistent entity, not a spawn pool. It has a position in the world at all times, even when it's a level above you. The tension director nudges it; it never teleports to punish.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>State</th><th>Trigger</th><th>Behavior</th><th>Player's counter</th></tr></thead>
+      <tbody>
+        <tr><th>Dormant</th><td>Default; after any resolved encounter</td><td>Far away. Ambient sounds only.</td><td>None needed. This is when exploring is safe-ish.</td></tr>
+        <tr><th>Curious</th><td>Sustained noise, high beam, repeated routes</td><td>Drifts toward your area. Distant doors, moved objects.</td><td>Change routes, go quiet, dim the light.</td></tr>
+        <tr><th>Stalking</th><td>Curious + you stayed loud or lingered</td><td>Keeps to adjacent rooms. Silhouettes, breathing in the hum. Grip drains near it.</td><td>Hold breath, break line of sight, leave the area entirely.</td></tr>
+        <tr><th>Hunting</th><td>It sees you clearly, or scripted (L2)</td><td>Chase. Faster than your walk, slower than your sprint — barely.</td><td>Sprint to a hiding spot. It searches where it last saw light or heard steps.</td></tr>
+        <tr><th>Breaking</th><td>Catches you</td><td>Not a kill. It takes something: your Grip crashes, and it carries off your flashlight or your water.</td><td>Survive the aftermath. Recover the item from where it leaves things — a nest-like lost and found.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:.9rem">Getting caught is expensive and terrifying but not a death screen. Death in Hum is only ever Grip reaching zero — the world takes you, not the monster.</p>
+</section>
+
+<section id="perks">
+  <div class="sec-head"><h2>Perks and gear</h2><span class="mono">Choose at each descent, find in the world</span></div>
+  <div class="cols">
+    <div class="box">
+      <h3>Habituation perks</h3>
+      <p class="mono">Pick one of two at each level exit — four picks per run</p>
+      <ul>
+        <li><strong>Dark Adapt</strong> — eyes adjust faster; Grip drains 30% slower in darkness.</li>
+        <li><strong>Light Discipline</strong> — flashlight drain −25%; flicker warning starts at 20% instead of 30%.</li>
+        <li><strong>Quiet Soles</strong> — footstep noise radius −40%.</li>
+        <li><strong>Iron Grip</strong> — wrongness events (blackouts, silhouettes) cost less Grip.</li>
+        <li><strong>Scavenger's Eye</strong> — battery cells and water shimmer at twice the distance.</li>
+        <li><strong>Second Wind</strong> — first Grip-zero each level is a stumble, not a blackout.</li>
+        <li><strong>Steady Sprint</strong> — run without the beam waving; sprint Grip cost −25%.</li>
+        <li><strong>Cartographer</strong> — chalk marks last twice as long; hotel rooms re-seed slower near your marks.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Found gear</h3>
+      <p class="mono">Fixed locations, kept until Breaking takes one</p>
+      <ul>
+        <li>Flashlight upgrades (see Flashlight spec).</li>
+        <li><strong>Chalk</strong> — route marks; the hotel's pinning tool.</li>
+        <li><strong>Wanderer's radio</strong> (L1) — static rises near the Occupant. A detector that costs a hand.</li>
+        <li><strong>Flare</strong> (rare) — 30 seconds of area light the Occupant won't enter. One use.</li>
+        <li><strong>Thermos</strong> (L2) — carry a second almond water.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Resources</h3>
+      <p class="mono">The whole economy is three items</p>
+      <ul>
+        <li><strong>Battery cells</strong> — charge. Common in L0, rare by L5.</li>
+        <li><strong>Almond water</strong> — hydration now, Grip over 60 seconds.</li>
+        <li><strong>Chalk sticks</strong> — information. Marks, maps, pinned doors.</li>
+      </ul>
+      <p style="margin-top:.6rem">No currency, no crafting, no vendors. Scarcity curves per level are the difficulty system.</p>
+    </div>
+  </div>
+</section>
+
+<section id="meta">
+  <div class="sec-head"><h2>Death and meta progression</h2><span class="mono">The notebook survives you</span></div>
+  <div class="cols">
+    <div class="box">
+      <h3>When Grip hits zero</h3>
+      <ul>
+        <li>You black out and wake in a re-seeded wing of the same level — the layout rerolls, the landmarks stay.</li>
+        <li>You keep: the notebook (all notes, maps, decoded systems), one perk of your choice, and your abilities (run stays run).</li>
+        <li>You lose: carried gear and resources, scattered back into the world near where you fell.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>The notebook</h3>
+      <ul>
+        <li>Auto-collects found notes; player adds chalk-map sketches and pins.</li>
+        <li>Writing in it restores a little Grip — the mechanical form of "making sense of things."</li>
+        <li>It is the save file, the map, the lore archive, and the ending condition in one object.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Tension director</h3>
+      <ul>
+        <li>Tracks time-since-last-scare, Grip, light level, and noise.</li>
+        <li>Enforces quiet after every scare: minimum 90 seconds with no events.</li>
+        <li>Spends wrongness events (blackout ahead, distant thump, silhouette) on a budget that refills slowly — so dread climbs, releases, climbs.</li>
+        <li>Never moves the Occupant more than one state per trigger.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="story">
+  <div class="sec-head"><h2>Story and endings</h2><span class="mono">Told only through what you find</span></div>
+  <p>No cutscenes, no narrator. The story is in the wanderers' notes: people who fell in before you, whose notes teach mechanics on the surface and, read together, tell one story — they were all following the same person's trail, and so are you. The handwriting in the oldest notes slowly starts matching your own notebook's.</p>
+  <div class="cols">
+    <div class="box"><h3>Ending A · The Door</h3><p>Reach The Door with a sparse notebook and it opens on a dental office at closing time — the room from the first ten seconds of the game. It's dusk outside. The hum is gone. Whether it's real is left alone.</p></div>
+    <div class="box"><h3>Ending B · The Author</h3><p>Reach The Door having collected and decoded the full note trail, and before the exit there's a side room: a desk, a lamp, and the notebook the notes came from — identical to yours. The player chooses: take the exit, or sit down. Sitting is the secret ending and recontextualizes every note in a new game plus mode.</p></div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="sec-head"><h2>Roadmap and next step</h2><span class="mono">What to build, in order, on real hardware</span></div>
+  <div class="rec">
+    <div class="mono">Engine reality check</div>
+    <h3>Stay in the browser for the slice. Defer Unreal.</h3>
+    <p>The original plan assumed an RTX-class PC for UE5. A mini PC with an integrated GPU and 16GB RAM won't run the UE5 editor usably, so the honest path is: build the whole vertical slice in Three.js (it's already started and runs anywhere, including this chat), and treat Godot as the step up for a desktop build — it runs fine on modest hardware and gets real shadows, SSAO, and volumetric light. UE5-grade "ultra realistic" becomes the port target for later, if a discrete-GPU machine ever joins the fleet. The design above doesn't change either way.</p>
+  </div>
+  <div class="cols" style="margin-top:1rem">
+    <div class="box"><span class="mono">Done</span><h3>Phase 0 · Mood</h3><ul><li>Walkable hall, hum, flicker, events.</li><li>Lamp language locked (header above).</li><li>Walk-only + battery flashlight live.</li></ul></div>
+    <div class="box"><span class="mono">Next · 2–3 sessions</span><h3>Phase 1a · Level 0 playable</h3><ul><li>Grip + Hydration with diegetic signals.</li><li>Notebook v1: collect notes, write to restore Grip.</li><li>Stairwell goal, three gating notes, level exit.</li><li>Occupant: Dormant/Curious/Stalking only.</li></ul></div>
+    <div class="box"><span class="mono">Then</span><h3>Phase 1b · The loop closes</h3><ul><li>Blackout death → re-seeded wake with notebook.</li><li>Tension director v1 with event budget.</li><li>First perk choice at the stairwell.</li></ul></div>
+    <div class="box"><span class="mono">After that</span><h3>Phase 2 · Descend</h3><ul><li>Level 1 Garage: echo noise model, hold breath, elevator set piece.</li><li>Level 2 Pipe Halls: heat, the scripted chase, run unlock.</li><li>Then evaluate: continue browser or move the project to Godot.</li></ul></div>
+  </div>
+  <footer class="mono">Form GD-02 · Companion to Form GD-01 (concept review) · Edit freely</footer>
+</section>
+</div>

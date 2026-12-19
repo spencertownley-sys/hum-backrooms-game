@@ -1,0 +1,60 @@
+# Hum — Backrooms exploration horror
+
+Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target look, creepy first, a little scary second. Single player, no weapons. Browser-first (Three.js), with Godot as a possible later step and UE5 only as a far-future port target (owner's machine is a Ryzen AI mini PC with integrated graphics and 16GB RAM — it cannot run the UE5 editor, so do not propose UE5 workflows).
+
+## Current state (Dec 2026)
+
+- `index.html` — the complete Phase 0 "mood prototype": a playable, endless yellow-office sprawl. Single self-contained file, Three.js r128 from cdnjs, no build step. This is the codebase to grow, not a throwaway.
+- `docs/design-doc.html` — the full game design document (Form GD-02). The authoritative design.
+- `docs/concept-review.html` — the original five-concept exploration (Form GD-01). Historical context; "Hum" won.
+- `tests/test_hum.js` — headless Playwright smoke test (renders, enters, walks, checks for page errors).
+
+## Locked decisions — do not revisit without the owner asking
+
+- Mood settings locked from playtesting: `fog: 0.062, flicker: 0.9, hum: 0.75, warm: 0.32`. These are the defaults in `index.html`.
+- **No running at game start.** Walk only (1.6 m/s). Sprint ("Adrenaline", 3.2 m/s) unlocks permanently during a scripted chase in Level 2, costs Grip while active, and is loud. It is a panic button, not a travel speed.
+- **Flashlight is a resource.** Bright hard beam; ~4 min continuous use per full charge; dims and stutters below 30%; dies at 0 until a battery cell (floor pickup, +50%) is loaded. Tied to Grip: below half Grip the beam wavers, flicker warning starts at 45%, and drain runs ~25% faster.
+- No HUD numbers. All three stats (Grip / Hydration / Charge) read diegetically; exact values only on the pause screen.
+- Entities are original designs (the Occupant, etc.) — use Backrooms tropes (noclip, levels, almond water) but never assets, names, or creatures from existing Backrooms games or the film project.
+
+## Design summary (full detail in docs/design-doc.html)
+
+- **Pillars:** the space is the monster; slow is the default; light is life and it runs out; knowledge is the real progression.
+- **Stats:** Grip (sanity — drains in darkness/near Occupant/witnessing wrongness; restores in steady light, almond water, writing in notebook), Hydration, Charge.
+- **Six levels, one descent:** L0 Offices (tutorial, find stairwell) → L1 Garage (echo/noise, freight elevator) → L2 Pipe Halls (heat, scripted chase, run unlock) → L3 Pool Halls (water + delayed reflections, drain the pool) → L4 Hotel (re-seeding doors, chalk pinning, find room 000) → L5 Mall (near-total darkness finale, reach The Door).
+- **The Occupant:** one persistent entity, five states (Dormant → Curious → Stalking → Hunting → Breaking). Never teleports to punish. Catching you is not death — it crashes Grip and steals your flashlight or water. Death is only Grip = 0.
+- **Death/meta:** Grip 0 → wake in a re-seeded wing of the same level. Keep notebook + one perk + abilities; lose carried gear/resources (scattered nearby).
+- **Perks:** choose 1 of 2 at each level exit (Dark Adapt, Light Discipline, Quiet Soles, Iron Grip, Scavenger's Eye, Second Wind, Steady Sprint, Cartographer).
+- **Economy:** battery cells, almond water, chalk. No currency/crafting/vendors.
+- **Tension director:** event budget, minimum 90s quiet after every scare, Occupant moves at most one state per trigger.
+- **Endings:** The Door (sparse notebook → dental office at dusk) / The Author (full note trail → the desk, secret NG+).
+
+## Architecture of index.html (keep these patterns)
+
+- **Deterministic world:** `hash(x,y,seed)` (integer mix) drives everything — walls (`wallEast`/`wallNorth`), pillars, lamp placement/type, battery cells. No stored map; the same coordinates always generate the same world. Keep all new world features hash-driven.
+- **Chunks:** 6×6-cell chunks (cell = 4m), instanced meshes, built/disposed around the player (`updateChunks`). Radius 2.
+- **Lights:** emissive panel instances everywhere + a pool of only 6 real PointLights (`assignLamps`) that follow the player. Keep the pool small — perf target is integrated GPUs.
+- **Lamp behavior:** `lampBase(i,j,t)` per panel type (steady/buzzy/dying) × the global flicker setting; `events[]` are local blackouts with safe-mode-aware fades.
+- **Audio:** all WebAudio, no audio files. 60Hz hum stack (oscillators → lowpass), convolution reverb from generated impulse, noise-burst footsteps, distant thumps with stereo pan, `humDip()` when the figure appears.
+- **The figure:** spawn ahead with line-of-sight checks (`spawnFigure`), leaves when stared at (~0.7s), approached, or timed out.
+- **Settings/pause:** `settings` object + pause card with sliders; `settings.safe` is the photosensitivity mode — every new flicker/strobe effect MUST have a safe-mode branch (slow fades, no strobing).
+- Pointer lock with drag-to-look fallback; `prefers-reduced-motion` respected (no head bob, no grain animation).
+
+## Next task: Phase 1a — Level 0 playable
+
+1. Grip + Hydration stats with diegetic signals (breathing, hum detune, screen pulse; exact numbers on pause card only).
+2. Notebook v1: collect wanderer notes placed in the world; writing in it restores Grip; notes render on the pause card.
+3. The stairwell goal: landmark placement, locked until 3 notes read, level exit trigger.
+4. Occupant v1: persistent position, Dormant/Curious/Stalking states only (no chases yet), driven by noise and light.
+5. Tension director v1: event budget + 90s quiet rule (replace the current random timers).
+
+Then Phase 1b: Grip-zero blackout → re-seeded wake keeping notebook; first perk choice at the stairwell.
+
+## Dev workflow
+
+- Run locally: `python3 -m http.server` then open `http://localhost:8000` (pointer lock needs http(s) or localhost; `file://` falls back to drag-look).
+- Smoke test: `npm i -D playwright && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`.
+- Keep the game a single self-contained `index.html` until it passes ~3000 lines; then split into ES modules with a trivial build (or import maps), never a heavy toolchain.
+- Three.js is pinned to r128 (`three.min.js`, global `THREE`). If upgrading, note r128 APIs in use: `outputEncoding`/`sRGBEncoding`, `CanvasTexture`, `InstancedMesh.setColorAt`.
+- Performance budget: 60fps on integrated graphics at 1080p. Test with the draw loop capped; prefer instancing and the light pool over more real lights.
+- Horror tuning rule: wrongness before threat. New scares go through the director, not on independent random timers.
