@@ -4,11 +4,11 @@ Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target lo
 
 ## Current state (Dec 2026)
 
-- `index.html` — Phase 1a is implemented on top of the Phase 0 mood prototype: endless yellow-office sprawl with Grip/Hydration, notebook + pages, the stairwell (locked until 3 pages, exit card), Occupant v1 (Dormant/Curious/Stalking) and the tension director. Single self-contained file, Three.js r128 from cdnjs, no build step. This is the codebase to grow, not a throwaway.
+- `index.html` — Level 0 v2 (Dec 2026): the endless hash maze was replaced by one small hand-built wing (16x15 cells, 147 room cells, ~2,350 m2 of floor) of eight zones (wake room, cubicle farm with a furniture heap, break room with a ringing phone, dark wing, server room with a made bed, flooded room, hub corridor, stairwell). Objective: take the fuse from the dark wing, fit it in the server-room breaker panel (E), walk to the stairwell. Pages are optional story. Voiceover (captions + optional browser speech), phone tape, scripted Occupant beats (dark wing, behind you after the fans stop, flooded room), notebook map (hold M) and chalk (C). Optional opening video `assets/intro.mp4` plays on Enter (skippable; the game starts without it). Underneath: Grip/Hydration, notebook, Occupant v1 (Dormant/Curious/Stalking) and the tension director (random scares off, `dir.scripted`). Single self-contained file, Three.js r128 from cdnjs, no build step. This is the codebase to grow, not a throwaway.
 - `docs/design-doc.html` — the full game design document (Form GD-02). The authoritative design.
 - `docs/concept-review.html` — the original five-concept exploration (Form GD-01). Historical context; "Hum" won.
 - `tests/test_hum.js` — headless Playwright smoke test (renders, enters, walks, checks for page errors).
-- `tests/test_phase1a.js` — headless Phase 1a test (stats, notes, writing, locked/unlocked stairwell + exit, Occupant gating, director quiet rule). Drives the game through `window.__hum`. `tests/_harness.js` is the shared launcher.
+- `tests/test_level0.js` — headless Level 0 v2 test (layout reachable and sealed, stats, chalk, writing, phone tape, fuse, power, scripted beats, stairwell exit, notebook map). Replaces the old Phase 1a test. Drives the game through `window.__hum`; add `?nointro` to the URL to skip the cutscene. `tests/_harness.js` is the shared launcher.
 
 ## Locked decisions — do not revisit without the owner asking
 
@@ -56,7 +56,7 @@ Next, Phase 1b: Grip-zero blackout → re-seeded wake keeping notebook; first pe
 ## Dev workflow
 
 - Run locally: `python3 -m http.server` then open `http://localhost:8000` (pointer lock needs http(s) or localhost; `file://` falls back to drag-look).
-- Smoke test: `npm i -D playwright three@0.128.0 && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`. Then `node tests/test_phase1a.js` must end `all checks passed`. With `three` installed (or `THREE_JS=/path/to/three.min.js`) the tests serve Three locally and run offline. Software GL runs the game at a few fps and the game clock advances per frame, so tests wait on game state, never wall-clock.
+- Smoke test: `npm i -D playwright three@0.128.0 && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`. Then `node tests/test_level0.js` must end `all checks passed`. With `three` installed (or `THREE_JS=/path/to/three.min.js`) the tests serve Three locally and run offline. Software GL runs the game at a few fps and the game clock advances per frame, so tests wait on game state, never wall-clock.
 - Keep the game a single self-contained `index.html` until it passes ~3000 lines; then split into ES modules with a trivial build (or import maps), never a heavy toolchain.
 - Three.js is pinned to r128 (`three.min.js`, global `THREE`). If upgrading, note r128 APIs in use: `outputEncoding`/`sRGBEncoding`, `CanvasTexture`, `InstancedMesh.setColorAt`.
 - Performance budget: 60fps on integrated graphics at 1080p. Test with the draw loop capped; prefer instancing and the light pool over more real lights.

@@ -66,6 +66,14 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 #nb{margin:.4rem 0 0;padding-left:1.2rem;font-size:.85rem;color:var(--fg)}
 #nb li{margin-bottom:.55rem}
 #dbgtxt{margin:.5rem 0 0;white-space:pre-wrap;text-transform:none;letter-spacing:0;line-height:1.5}
+#intro{position:absolute;inset:0;background:#000;z-index:5;display:flex;align-items:center;justify-content:center}
+#intro[hidden]{display:none}
+#intro video{width:100%;height:100%;object-fit:cover}
+#intro .skip{position:absolute;right:16px;bottom:14px;color:var(--muted)}
+#mapov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s;background:rgba(0,0,0,.35)}
+#mapov canvas{width:min(78vh,92vw);height:min(78vh,92vw);background:#d9cfa0;border:1px solid #3b371c;box-shadow:0 0 40px rgba(0,0,0,.7);transform:rotate(-1.2deg)}
+#mapov .mono{position:absolute;bottom:18px;color:var(--fg);background:rgba(0,0,0,.55);padding:.3rem .7rem}
+#nbmap{width:100%;max-width:300px;height:auto;background:#d9cfa0;border:1px solid var(--line);display:block;margin:.4rem 0}
 @media (max-width:560px){#overlay{background:rgba(0,0,0,.4)}.ctl{grid-template-columns:6rem minmax(0,1fr) 2.4rem}}
 </style>
 
@@ -75,16 +83,18 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   <div id="pulse"></div>
   <canvas id="grain" width="480" height="270"></canvas>
   <div id="fade"></div>
+  <div id="intro" hidden><video id="introvid" playsinline preload="auto"></video><span class="mono skip">Click or press Esc to skip</span></div>
+  <div id="mapov"><canvas id="mapcv" width="480" height="480"></canvas><span class="mono">Notebook · you are here · release M to close · C to chalk a mark</span></div>
   <div id="caption" aria-live="polite"></div>
   <div id="notecard" aria-live="polite"></div>
-  <div id="hud" hidden><span class="mono">Esc pause and tune · F flashlight · N write in your notebook · Walk only, batteries keep the light alive</span></div>
+  <div id="hud" hidden><span class="mono">Esc pause · F flashlight · E use · N write · hold M notebook map · C chalk · Walk only</span></div>
   <div id="overlay">
     <div class="card" role="dialog" aria-label="Prototype controls">
-      <div class="mono">Hum · Phase 1a · Level 0 · Offices</div>
-      <h1>Find the stairwell</h1>
-      <p>An endless office. Somewhere in it is a stairwell whose door wants three voices: pick up the pages other wanderers left on the floor. Darkness wears your Grip down; steady light and writing in your notebook (N) bring it back. You are not alone out here. Headphones on.</p>
+      <div class="mono">Hum · Level 0 v2 · The Offices</div>
+      <h1>Get the stairwell open</h1>
+      <p>You woke up in an office that cannot exist. The only way out is a stairwell at the east end, and its power is cut. Find the fuse, fit it, and walk. Darkness wears your Grip down; steady light and writing in your notebook (N) bring it back. You are not alone. Headphones on.</p>
       <button id="enter" class="primary" type="button">Enter</button>
-      <p class="keys mono">WASD move · Mouse look · F flashlight · N write in notebook · P pause · No running yet — that unlocks later in the game</p>
+      <p class="keys mono">WASD move · Mouse look · F flashlight · E use / answer · N write · hold M notebook map · C chalk mark · P pause · No running yet</p>
       <ul class="judge">
         <li>Is the first 30 seconds uneasy before anything happens?</li>
         <li>Do you slow down on your own?</li>
@@ -97,8 +107,12 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
         <div class="stat"><span>Charge</span><span class="bar"><i id="b-chg"></i></span><output id="s-chg"></output></div>
       </details>
       <details open>
+        <summary>Map</summary>
+        <canvas id="nbmap" width="300" height="300"></canvas>
+      </details>
+      <details open>
         <summary>Notebook</summary>
-        <p id="nb-empty" class="mono">Empty. Pages left by other wanderers are lying on the floor.</p>
+        <p id="nb-empty" class="mono">Empty. Pages left by whoever was here before you are lying about.</p>
         <ol id="nb"></ol>
       </details>
       <details open>
@@ -108,6 +122,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
         <div class="ctl"><label for="flicker">Flicker</label><input id="flicker" type="range" min="0" max="1" step="0.01"><output id="o-flicker"></output></div>
         <div class="ctl"><label for="hum">Hum volume</label><input id="hum" type="range" min="0" max="1" step="0.01"><output id="o-hum"></output></div>
         <label class="chk" for="safe"><input id="safe" type="checkbox"> Photosensitive safe mode (no strobing, slow fades)</label>
+        <label class="chk" for="voice"><input id="voice" type="checkbox" checked> Spoken voiceover (your browser's voice; captions are always on)</label>
         <div class="row" id="presets">
           <button type="button" data-preset="classic">Classic yellow</button>
           <button type="button" data-preset="sterile">Sterile cold</button>
@@ -162,43 +177,54 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
   function density(i,j){return 0.12+0.28*hash(Math.floor(i/5),Math.floor(j/5),99);}
 
-  /* The stairwell: one cell (SI,SJ) with a six-cell lit lead-in hall running west from its door. Hand-placed landmark;
-     everything around it is still hash-driven. Its four edges are drawn by buildStair (concrete), not by the chunk walls. */
-  var SI=38, SJ=-13;
+  /* ---------- Level 0 v2: one small hand-built wing, 16 x 15 cells (64 m x 60 m) ----------
+     Rooms are zones on the cell grid. A wall is drawn wherever two different zones meet, unless the edge is a door; everything
+     outside the zones is solid void. The stairwell is one cell at the east end of the hub corridor. Props and pickups are hand-placed;
+     the hash() function is kept for lamp behaviour and flicker, not for the map. */
+  var LW=16, LH=15;
+  var Z={VOID:0,WAKE:1,CUBE:2,BREAK:3,DARK:4,SERVER:5,STAIR:6,HUB:7,FLOOD:8};
+  var ZR=[[1,0,5,2,8],[7,3,6,14,7],[2,3,1,8,5],[4,9,1,13,5],[3,3,8,6,12],[5,9,8,12,12],[8,0,9,2,13],[6,15,7,15,7]]; // zone,i0,j0,i1,j1
+  function zoneAt(i,j){
+    if(i<0||i>=LW||j<0||j>=LH) return 0;
+    for(var n=0;n<ZR.length;n++){var r=ZR[n]; if(i>=r[1]&&i<=r[3]&&j>=r[2]&&j<=r[4]) return r[0];}
+    return 0;
+  }
+  var DOORS={};
+  ['E:2,6','E:2,7','N:4,5','N:5,5','N:10,5','N:4,7','N:10,7','N:1,8'].forEach(function(k){DOORS[k]=1;});
+  function wallBetween(a,b,key){ if(a===b) return false; if(a===6||b===6) return false; return !DOORS[key]; }
+  function wallEast(i,j){ return wallBetween(zoneAt(i,j),zoneAt(i+1,j),'E:'+i+','+j); }
+  function wallNorth(i,j){ return wallBetween(zoneAt(i,j),zoneAt(i,j+1),'N:'+i+','+j); }
+  function pillar(i,j){ return false; }
+  function zoneAtXZ(x,z){ return zoneAt(Math.floor(x/S),Math.floor(z/S)); }
+
+  /* The stairwell cell (SI,SJ): concrete box at the end of the hub, door on its west face. Drawn by buildStair, not by the chunk walls. */
+  var SI=15, SJ=7;
   var SX0=SI*S, SX1=(SI+1)*S, SZ0=SJ*S, SZ1=(SJ+1)*S, SXC=(SX0+SX1)/2, SZC=(SZ0+SZ1)/2;
   function inStair(i,j){return i===SI&&j===SJ;}
   var STAIR_WALLS=[[SX1,SZC,0.2,S/2+0.2],[SXC,SZ1,S/2+0.2,0.2],[SXC,SZ0,S/2+0.2,0.2],[SX0,SZ0+0.5,0.2,0.5],[SX0,SZ1-0.5,0.2,0.5]];
   var STAIR_DOOR=[SX0,SZC,0.1,1.0];
 
-  function wallEast(i,j){
-    if(j===0&&i>=-1&&i<=7) return false;
-    if(j===SJ&&i>=SI-6&&i<=SI) return false;
-    return hash(i,j,1)<density(i,j);
-  }
-  function wallNorth(i,j){
-    if(i>=0&&i<=7&&(j===0||j===-1)) return true;
-    if(j===SJ||j===SJ-1){
-      if(i>=SI-4&&i<=SI-1) return true;
-      if(i>=SI-6&&i<=SI-5) return false;
-      if(i===SI) return false;
-    }
-    return hash(i,j,2)<density(i,j);
-  }
-  function pillar(i,j){
-    if(j>=-1&&j<=1&&i>=-1&&i<=9) return false;
-    if(i>=SI-6&&i<=SI+1&&j>=SJ-1&&j<=SJ+2) return false;
-    return hash(i,j,5)<0.05;
-  }
+  /* Power: the east half of the hub (and the stairwell lamps) are dead until the fuse is fitted in the server room. */
+  var powerOn=false, powerLevel=0;
+  function poweredPanel(i,j){ return zoneAt(i,j)===7&&i>=9; }
   function panelOn(i,j){
-    if(j===0&&i>=0&&i<=7) return i%2===1;
-    if(j===SJ&&i>=SI-3&&i<=SI) return true;
-    return hash(i,j,7)>0.22;
+    switch(zoneAt(i,j)){
+      case 1: return i===1&&j===6;
+      case 7: return i<=8 ? ((i+j)%2===0&&hash(i,j,7)>0.15) : true;
+      case 2: return (i+j)%2===0&&hash(i,j,7)>0.25;
+      case 3: return (i+j)%2===0;
+      case 4: return i===13&&j===3;
+      case 5: return (i===10&&j===9)||(i===11&&j===11)||(i===9&&j===12);
+      case 8: return i===1&&j===11;
+    }
+    return false;
   }
   function panelType(i,j){
-    if(j===0&&i===5) return 2;
-    if(j===0&&i===3) return 1;
-    if(j===SJ&&i>=SI-3&&i<=SI) return 0;
-    var h=hash(i,j,8); return h<0.72?0:(h<0.9?1:2);
+    var z=zoneAt(i,j), h=hash(i,j,8);
+    if(z===1||z===4||z===8) return 2;
+    if(z===3||(z===7&&i>=9)) return 0;
+    if(z===5) return 1;
+    return h<0.6?0:(h<0.88?1:2);
   }
 
   /* Floor pickups, one per cell at most. Partition of a single hash keeps batteries exactly where they were in Phase 0. */
@@ -216,16 +242,19 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     "Everything here is yellow because yellow is what a place looks like when nobody is remembering it properly. I think that's why the stairs go down.",
     "To whoever reads this: it's easier if you write something back. I don't know why. Do it anyway."
   ];
-  var FIXED_NOTES={'5,0':0};
-  function itemAt(i,j){
-    if(inStair(i,j)||pillar(i,j)) return null;
-    var fx=FIXED_NOTES[i+','+j]; if(fx!==undefined) return {type:'note',id:fx,fixed:true};
-    var h=hash(i,j,11);
-    if(h<0.03) return {type:'batt'};
-    if(h<0.052) return {type:'note',id:1+Math.floor(hash(i,j,22)*(NOTES.length-1))};
-    if(h<0.062) return {type:'water'};
-    return null;
-  }
+  var TOTAL_PAGES=3;
+  /* Hand-placed pickups, one per cell. Pages are story, not a gate: they are optional. */
+  var ITEMS={};
+  function addItem(x,z,type,id,y){ ITEMS[Math.floor(x/S)+','+Math.floor(z/S)]={type:type,id:id,fixed:true,x:x,z:z,y:y}; }
+  addItem(13.6,21.4,'note',0);    // cubicle farm, on the first desk by the door
+  addItem(19.6,40.6,'note',5);    // break room, on the table with the cups
+  addItem(5.6,46.5,'note',8,0.12);// flooded room, on the chair
+  addItem(31,7,'batt');           // cubicle farm
+  addItem(49,35,'batt');          // server room
+  addItem(14,36,'water');         // break room
+  addItem(26,50,'water');         // break room
+  addItem(53,6.5,'fuse');         // dark wing, among the lamps
+  function itemAt(i,j){ return ITEMS[i+','+j]||null; }
 
   /* ---------- renderer, scene, camera ---------- */
   var canvas=document.getElementById('view'), stage=document.getElementById('stage');
@@ -331,6 +360,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
   function lampLevel(i,j,t){
     var b=lampBase(i,j,t);
+    if(poweredPanel(i,j)) b*=powerLevel;
     if(events.length){
       var cx=(i+0.5)*S, cz=(j+0.5)*S, ch=hash(i,j,4);
       for(var k=0;k<events.length;k++){
@@ -421,7 +451,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function assignLamps(px,pz,t){
     var ci=Math.floor(px/S), cj=Math.floor(pz/S), cand=[];
     for(var i=ci-3;i<=ci+3;i++)for(var j=cj-3;j<=cj+3;j++){
-      if(!panelOn(i,j)) continue;
+      if(!panelOn(i,j)||(poweredPanel(i,j)&&powerLevel<0.03)) continue;
       var dx=(i+0.5)*S-px, dz=(j+0.5)*S-pz; cand.push([dx*dx+dz*dz,i,j]);
     }
     cand.sort(function(a,b){return a[0]-b[0];});
@@ -454,18 +484,22 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var picked=new Set();
   var noteGeo=new THREE.PlaneGeometry(0.3,0.22), noteMat=new THREE.MeshStandardMaterial({color:0xe9e2c4,emissive:0x2e2a14,roughness:0.9,side:THREE.DoubleSide});
   var waterGeo=new THREE.CylinderGeometry(0.035,0.042,0.22,8), waterMat=new THREE.MeshStandardMaterial({color:0xd8c680,emissive:0x5e4f1a,roughness:0.35,transparent:true,opacity:0.9});
-  var PICK_R={batt:0.7,note:1.0,water:0.8};
+  var PICK_R={batt:0.7,note:1.0,water:0.8,fuse:0.9};
+  var fuseMat=new THREE.MeshStandardMaterial({color:0xe8a23a,emissive:0x6a3a08,emissiveIntensity:1.0,roughness:0.3,transparent:true,opacity:0.92}), fuseGeo=new THREE.CylinderGeometry(0.03,0.03,0.2,10);
   function makeItem(it,i,j){
-    var m, ox=it.fixed?0:(hash(i,j,12)-0.5)*2, oz=it.fixed?0:(hash(i,j,13)-0.5)*2;
+    var m;
     if(it.type==='note'){ m=new THREE.Mesh(noteGeo,noteMat); m.rotation.set(-Math.PI/2,0,hash(i,j,14)*3.14); m.position.y=0.02; }
     else if(it.type==='water'){ m=new THREE.Mesh(waterGeo,waterMat); m.position.y=0.11; }
+    else if(it.type==='fuse'){ m=new THREE.Mesh(fuseGeo,fuseMat); m.rotation.z=Math.PI/2; m.position.y=0.05; }
     else { m=new THREE.Mesh(battGeo,battMat); m.rotation.y=hash(i,j,14)*3.14; m.position.y=0.08; }
-    m.position.x=(i+0.5)*S+ox; m.position.z=(j+0.5)*S+oz;
+    if(it.y) m.position.y=it.y;
+    m.position.x=it.x; m.position.z=it.z;
     return m;
   }
 
   /* ---------- player, collision ---------- */
-  var pos={x:2,z:2}, yaw=-Math.PI/2, pitch=0, vx=0, vz=0, bobPhase=0, stepAcc=0;
+  var PB=[]; // prop collision boxes [cx,cz,halfx,halfz], filled by buildProps
+  var pos={x:6,z:27}, yaw=-Math.PI/2, pitch=0, vx=0, vz=0, bobPhase=0, stepAcc=0;
   function boxesNear(x,z){
     var ci=Math.floor(x/S), cj=Math.floor(z/S), out=[];
     for(var i=ci-1;i<=ci+1;i++)for(var j=cj-1;j<=cj+1;j++){
@@ -477,6 +511,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       for(var n=0;n<STAIR_WALLS.length;n++) out.push(STAIR_WALLS[n]);
       if(stair.open<0.85) out.push(STAIR_DOOR);
     }
+    for(var k=0;k<PB.length;k++){ var q=PB[k]; if(Math.abs(x-q[0])<q[2]+3&&Math.abs(z-q[1])<q[3]+3) out.push(q); }
     return out;
   }
   function collide(p,r){
@@ -542,7 +577,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var sGain=ctx.createGain(); sGain.gain.value=0; var sPan=ctx.createStereoPanner?ctx.createStereoPanner():null;
     [[48,0.6],[96,0.22],[49.5,0.5]].forEach(function(d){var o=ctx.createOscillator();o.type='sine';o.frequency.value=d[0];var g=ctx.createGain();g.gain.value=d[1];o.connect(g);g.connect(sGain);o.start();});
     if(sPan){sGain.connect(sPan);sPan.connect(master);} else sGain.connect(master);
-    A={ctx:ctx,master:master,rev:rev,humGain:humGain,buzzGain:buzzGain,oscs:oscs,noise:noise,
+    var fsrc=ctx.createBufferSource(); fsrc.buffer=noise; fsrc.loop=true;
+    var flp=ctx.createBiquadFilter(); flp.type='lowpass'; flp.frequency.value=620; var fanG=ctx.createGain(); fanG.gain.value=0;
+    fsrc.connect(flp); flp.connect(fanG); fanG.connect(master); fsrc.start();
+    A={fanGain:fanG,ctx:ctx,master:master,rev:rev,humGain:humGain,buzzGain:buzzGain,oscs:oscs,noise:noise,
        breathGain:bGain,breathLfo:lfo,breathLfoG:lfoG,breathBp:bbp,stairGain:sGain,stairPan:sPan};
   }
   function stepSound(jog){
@@ -606,6 +644,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(!A) return; var t=A.ctx.currentTime;
     A.humGain.gain.setTargetAtTime(settings.hum*0.08*(running?1:0.5),t,0.2);
     A.buzzGain.gain.setTargetAtTime(settings.hum*0.02*near,t,0.1);
+    var fd=Math.hypot(pos.x-44,pos.z-42);
+    A.fanGain.gain.setTargetAtTime(story.fansOn?settings.hum*0.16*Math.pow(clamp01(1-fd/34),1.5):0,t,story.fansOn?0.3:1.4);
   }
 
   /* ---------- silhouette ---------- */
@@ -683,7 +723,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var det=[-45,-30,-70,90];
     A.oscs.forEach(function(x,i){x.o.detune.setTargetAtTime((1-grip)*det[i],c,0.4);});
     var dx=SX0-pos.x, dz=SZC-pos.z, d=Math.hypot(dx,dz)||1;
-    A.stairGain.gain.setTargetAtTime(play?settings.hum*0.06*Math.pow(clamp01(1-d/150),2)*(stair.unlocked?1.3:1):0,c,0.4);
+    A.stairGain.gain.setTargetAtTime(play?settings.hum*0.06*Math.pow(clamp01(1-d/70),2)*(stair.unlocked?1.3:1):0,c,0.4);
     if(A.stairPan) A.stairPan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d)),c,0.3);
   }
 
@@ -711,6 +751,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     b.m.visible=false; picked.add(b.key);
     if(b.it.type==='note') collectNote(b.it.id);
     else if(b.it.type==='water'){ hydration=Math.min(1,hydration+0.4); gripGain(0.08); sipSound(); caption('Almond water. Sweet, thin, faintly wrong. It helps.'); }
+    else if(b.it.type==='fuse'){ story.hasFuse=true; pickSound(); emitNoise(pos.x,pos.z,14); say('Warm. Why is it warm?',3800,'you'); }
     else { battery=Math.min(1,battery+0.5); pickSound(); emitNoise(pos.x,pos.z,9); }
   }
   /* Writing is a restore with a cost: it spends "credit" earned by finding a new page, and you stand still, a little loud, head down. */
@@ -761,10 +802,96 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     scene.add(g);
   }
   buildStair();
+
+  /* ---------- props: the wrong furniture of the wing ---------- */
+  var phoneMat=new THREE.MeshStandardMaterial({color:0x7a1c10,emissive:0x000000,roughness:0.5});
+  var socketMat=new THREE.MeshBasicMaterial({color:0xff3020,toneMapped:false,fog:false});
+  var PHONE={x:12.4,z:41}, PANEL={x:51.8,z:42};
+  function buildProps(){
+    var g=new THREE.Group();
+    function mat(c,r,e){return new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(0.42),roughness:r===undefined?0.85:r,emissive:e||0});}
+    var wood=mat(0x5a4326), wood2=mat(0x6e5434), metal=mat(0x6b6b60,0.5), grey=mat(0x7d7a6a), fabric=mat(0x44443a), dark=mat(0x16150f,0.6),
+        sheet=mat(0xcfcab4,0.95), mattressM=mat(0x8a8272,0.95), screenM=mat(0x0c1210,0.4,0x1a2e24), cream=mat(0xb8b49c), cup=mat(0xe0dccb,0.6),
+        ledG=new THREE.MeshBasicMaterial({color:0x40ff80,toneMapped:false}), ledR=new THREE.MeshBasicMaterial({color:0xff4a30,toneMapped:false}),
+        bulb=new THREE.MeshBasicMaterial({color:0x7a6428}), vend=mat(0x2a3a30,0.5,0x20382a);
+    function box(m,cx,cy,cz,sx,sy,sz,ry,solid,rx,rz){
+      var b=new THREE.Mesh(wallGeo,m); b.position.set(cx,cy,cz); b.scale.set(sx,sy,sz);
+      b.rotation.set(rx||0,ry||0,rz||0); g.add(b);
+      if(solid){ var c=Math.abs(Math.cos(ry||0)), sn=Math.abs(Math.sin(ry||0)); PB.push([cx,cz,(sx*c+sz*sn)/2,(sx*sn+sz*c)/2]); }
+      return b;
+    }
+    function chair(cx,cz,ry,tip){
+      var y=tip?0.22:0, rz=tip?1.35:0;
+      box(fabric,cx,0.45-y,cz,0.46,0.06,0.46,ry,false,0,rz);
+      box(fabric,cx-Math.sin(ry)*0.22,0.78-y*2,cz-Math.cos(ry)*0.22,0.46,0.5,0.06,ry,false,0,rz);
+      box(metal,cx,0.22,cz,0.06,0.44,0.06,0,false);
+    }
+    /* WAKE ROOM (x 0-12, z 20-36): a mattress on the carpet, a desk with a dead lamp, a long row of shoes all pointing at the wall */
+    box(mattressM,3.2,0.14,27.2,1.1,0.28,2.1,0.12,true);
+    box(sheet,3.1,0.31,28.0,1.0,0.06,1.1,0.12,false,0.05);
+    box(cream,3.0,0.34,26.3,0.5,0.14,0.32,0.12,false);
+    box(wood,10.6,0.38,21.4,1.6,0.76,0.7,0,true);
+    box(dark,10.9,0.9,21.4,0.12,0.3,0.12,0,false);
+    for(var sh=0;sh<9;sh++){ var zz=21.5+sh*1.4; box(dark,0.45,0.05,zz,0.3,0.1,0.12,0,false); box(dark,0.45,0.05,zz+0.3,0.3,0.1,0.12,0,false); }
+    /* HUB: a rolling chair, a mop bucket, an extinguisher */
+    chair(30.5,25.4,2.4,false);
+    box(grey,38,0.25,31.4,0.4,0.5,0.4,0,true); box(mat(0xa01c10,0.5),46,1.0,24.4,0.18,0.5,0.18,0,false);
+    /* CUBICLE FARM (x 12-36, z 4-24): every chair is turned to face the same heap of furniture in the middle */
+    var PX=24, PZ=13.5;
+    [[13.6,21.4],[14,7.5],[14,11.5],[14,15.5],[34,8],[34,12],[34,16],[34,20],[18,5.7],[24,5.7],[30,5.7],[28.5,21.8],[32,21.8]].forEach(function(d,n){
+      var dx=PX-d[0], dz=PZ-d[1], dl=Math.hypot(dx,dz), nx=dx/dl, nz=dz/dl, ry=Math.atan2(nx,nz)+Math.PI/2;
+      box(wood2,d[0],0.74,d[1],1.5,0.05,0.8,Math.abs(nx)>Math.abs(nz)?0:Math.PI/2,true);
+      box(wood,d[0],0.36,d[1],0.5,0.7,0.7,0,false);
+      box(screenM,d[0],0.98,d[1],0.5,0.36,0.05,Math.atan2(nx,nz),false);
+      chair(d[0]+nx*1.05,d[1]+nz*1.05,Math.atan2(nx,nz),n===7);
+    });
+    [[19,10,0],[29,10,0],[19,17,0],[29,17,0],[24,22,1.5708]].forEach(function(w){ box(fabric,w[0],0.65,w[1],3.0,1.3,0.08,w[2],true); });
+    for(var k=0;k<34;k++){
+      var a=hash(k,1,60)*6.283, r=hash(k,2,60)*1.75, hh=0.25+(1.9-r)*0.8+hash(k,3,60)*0.35, sz=0.45+hash(k,4,60)*0.8;
+      box(k%3===0?wood2:(k%3===1?fabric:metal),PX+Math.cos(a)*r,hh,PZ+Math.sin(a)*r,sz,0.3+hash(k,5,60)*0.6,sz*0.8,hash(k,6,60)*6.283,false,(hash(k,7,60)-0.5)*1.6,(hash(k,8,60)-0.5)*1.6);
+    }
+    PB.push([PX,PZ,2.1,2.1]);
+    /* BREAK ROOM (x 12-28, z 32-52): the one warm room. A table laid for seven, a freestanding doorframe with nothing behind it, a ring of mugs */
+    box(wood2,20,0.74,38.6,2.6,0.05,1.1,0,true); [[-1.2,-0.45],[1.2,-0.45],[-1.2,0.45],[1.2,0.45]].forEach(function(l){box(wood,20+l[0],0.37,38.6+l[1],0.06,0.74,0.06,0,false);});
+    for(var c=0;c<7;c++){ box(cup,18.9+c*0.37,0.82,38.6+(c%2?0.25:-0.25),0.08,0.1,0.08,0,false); }
+    chair(18.6,37.2,0,false); chair(21.4,37.2,0,false); chair(18.6,40,Math.PI,false); chair(21.4,40,Math.PI,true);
+    box(grey,12.7,0.45,46,0.6,0.9,4.4,0,true); box(cream,12.8,1.0,49.3,0.8,2.0,0.8,0,true);
+    box(vend,27.4,0.95,36,0.9,1.9,1.1,0,true); box(mat(0x9fc8a8,0.4,0x77a888),26.92,1.35,36,0.04,0.8,0.8,0,false);
+    box(metal,20,0.3,48,0.5,0.6,0.5,0,true);
+    var dcx=22.4, dcz=46.6;
+    box(wood,dcx-0.8,1.05,dcz,0.12,2.1,0.12,0,true); box(wood,dcx+0.8,1.05,dcz,0.12,2.1,0.12,0,true); box(wood,dcx,2.1,dcz,1.72,0.12,0.12,0,false);
+    for(var m=0;m<9;m++){ var ma=m/9*6.283; box(cup,dcx+Math.cos(ma)*1.5,0.05,dcz+Math.sin(ma)*1.5,0.08,0.1,0.08,0,false); }
+    var ph=new THREE.Mesh(wallGeo,phoneMat); ph.position.set(PHONE.x-0.1,1.4,PHONE.z); ph.scale.set(0.14,0.24,0.18); g.add(ph);
+    box(dark,PHONE.x-0.05,1.28,PHONE.z+0.17,0.06,0.06,0.2,0,false);
+    /* DARK WING (x 36-56, z 4-24): a row of desk lamps on the floor, all lit and all facing the wall; filing cabinets knocked down across the hall */
+    for(var q=0;q<12;q++){ var lx=38.4+q*1.45; box(metal,lx,0.05,4.7,0.2,0.1,0.2,0,false); box(bulb,lx,0.14,4.82,0.09,0.09,0.09,0,false); }
+    [[47,13.5,1.4,0.6,0.5],[39,10,0.7,1.4,0.2],[50,19,1.3,0.6,2.7],[44,8,1.4,0.6,1.1]].forEach(function(f){ box(metal,f[0],0.3,f[1],f[2],0.6,f[3],f[4],true); });
+    box(dark,44,2.9,15,2.4,0.1,0.5,0.4,false);
+    /* SERVER ROOM (x 36-52, z 32-52): racks, a roar of fans, and one made bed with the sheets turned back */
+    [38.5,41.5,47,50.5].forEach(function(rx,ri){ for(var zr=35;zr<=49;zr+=2){
+      box(dark,rx,1.05,zr,0.7,2.1,0.9,0,true);
+      if(ri===1||ri===2){ var fx=rx+(ri===1?0.37:-0.37); box(((zr/2+ri)%3<1)?ledR:ledG,fx,1.5,zr-0.25,0.04,0.04,0.04,0,false); box(ledG,fx,1.2,zr+0.2,0.04,0.04,0.04,0,false); }
+    }});
+    box(metal,44.5,0.2,49.6,1.7,0.4,2.2,0,true); box(mattressM,44.5,0.5,49.6,1.55,0.22,2.05,0,false);
+    box(sheet,44.35,0.65,50.2,1.5,0.06,1.0,0.08,false,0.04); box(sheet,44.9,0.7,48.5,1.2,0.05,0.5,0.35,false,0,0.1); box(cream,44.5,0.68,50.9,0.55,0.14,0.34,0,false);
+    box(wood,46.3,0.3,50.6,0.4,0.6,0.4,0,true); box(dark,46.3,0.7,50.6,0.1,0.2,0.1,0,false);
+    box(metal,PANEL.x+0.02,1.1,PANEL.z,0.2,1.6,1.3,0,false); box(grey,PANEL.x-0.1,1.1,PANEL.z,0.04,1.4,1.1,0,false);
+    var sk=new THREE.Mesh(wallGeo,socketMat); sk.position.set(PANEL.x-0.14,1.35,PANEL.z); sk.scale.set(0.04,0.14,0.34); g.add(sk);
+    [-0.35,0.35].forEach(function(o){ box(ledG,PANEL.x-0.14,1.0,PANEL.z+o,0.04,0.3,0.06,0,false); });
+    /* FLOODED ROOM (x 0-12, z 36-56): ankle-deep water, one chair standing in the middle of it, an exit sign pointing at a blank wall */
+    var water=new THREE.Mesh(new THREE.PlaneGeometry(11.6,19.6),new THREE.MeshStandardMaterial({color:0x14201f,roughness:0.04,metalness:0.55,transparent:true,opacity:0.72}));
+    water.rotation.x=-Math.PI/2; water.position.set(6,0.07,46); g.add(water);
+    chair(5.6,46.5,1.2,false); box(dark,5.6,0.1,46.5,0.2,0.2,0.2,0,false);
+    var ec=mkCanvas(128,48), ex=ec.getContext('2d'); ex.fillStyle='#021a0a'; ex.fillRect(0,0,128,48); ex.fillStyle='#5dff9a'; ex.font='700 32px Arial,sans-serif'; ex.textAlign='center'; ex.textBaseline='middle'; ex.fillText('EXIT',64,26);
+    var et=new THREE.CanvasTexture(ec); et.encoding=THREE.sRGBEncoding;
+    var esign=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.34),new THREE.MeshBasicMaterial({map:et,toneMapped:false,fog:false})); esign.position.set(6,2.45,55.78); esign.rotation.y=Math.PI; g.add(esign);
+    scene.add(g);
+  }
+  buildProps();
   function updateDoorLamps(){ stair.lamps.forEach(function(m,k){ m.color.setHex(k<notebook.length?0xffb53a:0x2a1c08); }); }
   function updateStair(t,dt){
     var d=Math.hypot(SX0-pos.x,SZC-pos.z);
-    if(notebook.length>=3&&!stair.unlocked){
+    if(powerOn&&powerLevel>0.8&&!stair.unlocked){
       stair.unlocked=true; stair.status.color.setHex(0x40ff80); thump(); caption('Far off, a bolt slides back.',6000);
     }
     var tgt=(stair.unlocked&&d<7)?1:0, o0=stair.open;
@@ -772,13 +899,13 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(o0===0&&stair.open>0) servoSound();
     stair.door.position.y=1.3+stair.open*2.55;
     stair.msgCool-=dt;
-    if(!stair.unlocked&&d<3&&stair.msgCool<=0){ caption('Bolted from the other side. Three small lamps beside the door wait to be lit.',5000); stair.msgCool=25; }
+    if(!stair.unlocked&&d<3&&stair.msgCool<=0){ caption('Dead. The little lamps by the frame are dark. Whatever feeds this door has no power.',5200); stair.msgCool=25; }
     if(stair.open>0.95&&!exited&&pos.x>SX0+0.6&&pos.x<SX1-0.3&&Math.abs(pos.z-SZC)<S/2) levelExit();
   }
   function levelExit(){
     exited=true; fadeEl.style.opacity=1; keys={};
     var mins=Math.floor(gt/60), secs=('0'+Math.floor(gt%60)).slice(-2);
-    document.getElementById('exit-text').textContent='The stairs go further down than the building should allow. You have '+notebook.length+' of '+NOTES.length+' pages and have walked for '+mins+':'+secs+'. (Phase 1b: the perk choice goes here.)';
+    document.getElementById('exit-text').textContent='The stairs go further down than the building should allow. You have '+notebook.length+' of '+TOTAL_PAGES+' pages and have walked for '+mins+':'+secs+'. (Level 1 is next. Phase 1b: the perk choice goes here.)';
     setTimeout(function(){
       if(document.pointerLockElement) document.exitPointerLock();
       running=false; overlay.hidden=true; hud.hidden=true; exitEl.hidden=false;
@@ -790,7 +917,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
      A scare needs 2 ambient events since the last scare (wrongness before threat) and starts a 90s quiet in which no scare may fire.
      Ambient events keep a 22s gap. While a scare is eligible, the director's own ambient events leave a 3-point reserve so the
      budget can actually reach a scare. The Occupant asks the director before it may step up a state. Times are on the game clock (gt). */
-  var dir={budget:0.8,cap:6,rate:1/26,quietUntil:0,nextAmbient:0,ambientSince:0,graceUntil:60,log:[],clock:0};
+  var dir={scripted:true,budget:0.8,cap:6,rate:1/26,quietUntil:0,nextAmbient:0,ambientSince:0,graceUntil:60,log:[],clock:0};
   function dirCan(kind,now,needSeq,reserve){
     var cost=kind==='scare'?3:1;
     if(now<dir.graceUntil) return false;
@@ -809,7 +936,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     dir.budget=Math.min(dir.cap,dir.budget+dt*dir.rate);
     dir.clock+=dt; if(dir.clock<1.5) return; dir.clock=0;
     var f=forward();
-    if(dirCan('scare',gt,true)&&Math.random()<0.2){
+    if(!dir.scripted&&dirCan('scare',gt,true)&&Math.random()<0.2){
       if(!figOn&&Math.random()<0.5){ if(spawnFigure()) dirSpend('scare',gt,'figure',true); }
       else { startBlackout(t); dirSpend('scare',gt,'blackout',true); }
       return;
@@ -824,7 +951,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   /* One persistent entity. Noise and light raise its interest; steady light lowers it. It ignores walls (the space is the monster)
      but you only see it down a clear line. Stare at it and it backs off; close to 7m and it breaks off. Phase 1b/2 add Hunting. */
   var OCC_NAMES=['Dormant','Curious','Stalking'];
-  var occ={x:-46,z:-28,state:0,interest:0,lx:-46,lz:-28,nextUp:0,watch:0,retreat:0,los:false,losNext:0,inView:false,wasSeen:false,stepAcc:0};
+  var occ={x:32,z:58,state:0,interest:0,lx:32,lz:58,nextUp:0,watch:0,retreat:0,los:false,losNext:0,inView:false,wasSeen:false,stepAcc:0};
   var occG=new THREE.Group();
   (function(){
     var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.2,10),figMat); torso.position.y=1.55; occG.add(torso);
@@ -880,7 +1007,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       else if(d<stand-2) go(ox,oz,0.8);
     }
     if(d<7&&occ.state>0){ occ.interest=Math.max(0,occ.interest-0.4); occ.retreat=5; }
-    occ.x+=mx*dt; occ.z+=mz*dt;
+    occ.x=Math.max(-8,Math.min(72,occ.x+mx*dt)); occ.z=Math.max(-8,Math.min(68,occ.z+mz*dt));
     /* footfalls, panned toward it: the main way you know it is out there */
     var sp=Math.hypot(mx,mz);
     if(sp>0.15&&d<36){
@@ -900,6 +1027,191 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     occ.wasSeen=inView;
   }
 
+  /* ---------- story: voiceover, the phone tape, the fuse, the scripted Occupant beats ---------- */
+  settings.voice=true;
+  var story={started:false,t0:0,zoneSeen:{},sayQ:[],sayNext:0,phoneRinging:false,answered:false,hasFuse:false,fitted:false,fitT:0,
+             fansOn:true,timers:[],ringNext:0,beats:[],stairSaid:false,wakeHint:false,hint:''};
+  function speak(text,kind){
+    if(!settings.voice||kind==='none'||!window.speechSynthesis) return;
+    try{
+      var u=new SpeechSynthesisUtterance(text); u.rate=kind==='tape'?0.8:0.86; u.pitch=kind==='tape'?0.55:0.8; u.volume=kind==='tape'?0.8:0.6;
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function say(text,ms,kind){ story.sayQ.push({text:text,ms:ms||5000,kind:kind||'you'}); }
+  function later(sec,fn){ story.timers.push({at:gt+sec,fn:fn}); }
+  function retry(fn,tries,gap){ if(fn()||tries<=1) return; later(gap,function(){ retry(fn,tries-1,gap); }); }
+  function beatLog(label){ story.beats.push(label); dir.log.unshift(Math.round(gt)+'s beat: '+label); dir.quietUntil=Math.max(dir.quietUntil,gt+60); }
+  var figCfg={hold:45,minD:11,stare:0.7};
+  function placeFigAt(x,z,cfg){
+    if(pointBlocked(x,z)) return false;
+    fig.position.set(x,0,z); fig.rotation.y=Math.atan2(pos.x-x,pos.z-z); fig.visible=true; figOn=true; figT=0; figStare=0;
+    figCfg=cfg||{hold:45,minD:11,stare:0.7}; humDip(); return true;
+  }
+  /* a standing silhouette somewhere ahead of you inside one zone, at least minD away */
+  function placeFigInZone(zone,minD,maxD,cfg){
+    var f=forward();
+    for(var n=0;n<80;n++){
+      var a=(n<40?(Math.random()-0.5)*1.5:(Math.random()-0.5)*6.283), dist=minD+Math.random()*(maxD-minD);
+      var dx=Math.cos(a)*f.x-Math.sin(a)*f.z, dz=Math.sin(a)*f.x+Math.cos(a)*f.z;
+      var tx=pos.x+dx*dist, tz=pos.z+dz*dist;
+      if(zoneAtXZ(tx,tz)!==zone||!lineClear(pos.x,pos.z,tx,tz)) continue;
+      if(placeFigAt(tx,tz,cfg)) return true;
+    }
+    return false;
+  }
+  function placeFigBehind(){
+    var f=forward();
+    for(var d=5;d>=2.6;d-=0.6) for(var k=0;k<7;k++){
+      var a=[0,0.5,-0.5,1.0,-1.0,1.5,-1.5][k], ca=Math.cos(a), sa=Math.sin(a);
+      var bx=-f.x*ca-f.z*sa, bz=-f.z*ca+f.x*sa, tx=pos.x+bx*d, tz=pos.z+bz*d;
+      if(zoneAtXZ(tx,tz)===zoneAtXZ(pos.x,pos.z)&&lineClear(pos.x,pos.z,tx,tz)&&placeFigAt(tx,tz,{hold:14,minD:1.6,stare:0.45})) return true;
+    }
+    return false;
+  }
+  function ringSound(){
+    if(!A) return; var c=A.ctx, t=c.currentTime;
+    [0,0.22].forEach(function(o){
+      [1180,1560].forEach(function(fq){
+        var os=c.createOscillator(), g=c.createGain(); os.type='square'; os.frequency.value=fq;
+        g.gain.setValueAtTime(0,t+o); g.gain.linearRampToValueAtTime(0.035,t+o+0.01); g.gain.setValueAtTime(0.035,t+o+0.15); g.gain.linearRampToValueAtTime(0,t+o+0.18);
+        var send=c.createGain(); send.gain.value=0.5; os.connect(g); g.connect(A.master); g.connect(send); send.connect(A.rev); os.start(t+o); os.stop(t+o+0.2);
+      });
+    });
+  }
+  function clickSound(){ burst('highpass',1800,1,0.05,0.12); }
+  function nearPhone(){ return Math.hypot(pos.x-PHONE.x,pos.z-PHONE.z)<2.4; }
+  function nearPanel(){ return Math.hypot(pos.x-PANEL.x,pos.z-PANEL.z)<2.8; }
+  function answerPhone(){
+    story.answered=true; story.phoneRinging=false; phoneMat.emissive.setHex(0); clickSound();
+    say('...if you are hearing this, you are not asleep. And it is not a dream.',5600,'tape');
+    say('Stay in the light. It only really sees you in the dark.',5000,'tape');
+    say('The door at the east end is dead. It wants a fuse. Dark wing, north side. Take a light. And do not run.',7600,'tape');
+    say('(The line goes flat.)',3000,'none');
+  }
+  function fitFuse(){
+    story.fitted=true; story.hasFuse=false; powerOn=true; story.fitT=gt; clickSound(); thump(); socketMat.color.setHex(0x40ff80); emitNoise(pos.x,pos.z,14);
+    say('It is on. Why is it on? Who left it on?',4800,'you');
+    later(7,function(){ story.fansOn=false; });
+    later(10.5,function(){ [0,0.9,1.8,2.7].forEach(function(ms,n){ setTimeout(function(){ burst('lowpass',240,0.7,0.35,0.05+0.04*n,0,0.9); },ms*1000); }); });
+    later(14,function(){ retry(function(){ if(placeFigBehind()){ beatLog('behind you, fans stopped'); return true; } return false; },10,1.5); });
+  }
+  function interact(){
+    if(!running||exited) return false;
+    if(story.phoneRinging&&!story.answered&&nearPhone()){ answerPhone(); return true; }
+    if(nearPanel()){
+      if(story.fitted) caption('The panel hums. Nothing left to do here but go.',3000);
+      else if(story.hasFuse) fitFuse();
+      else caption('A breaker panel. One socket is empty. Whatever goes in it is small and made of glass.',5600);
+      return true;
+    }
+    return false;
+  }
+  function onEnterZone(z){
+    if(z===3){ story.phoneRinging=true; story.ringNext=gt+1; }
+    if(z===4) later(3.5,function(){ retry(function(){ if(placeFigInZone(4,13,20,{hold:25,minD:4,stare:0.8})||placeFigInZone(4,7,13,{hold:25,minD:4,stare:0.8})){ beatLog('dark wing, far end'); return true; } return false; },12,1.5); });
+    if(z===8) later(3,function(){ retry(function(){ if(placeFigInZone(8,8,15,{hold:20,minD:3,stare:1.0})||placeFigAt(6,53.5,{hold:20,minD:3,stare:1.0})){ beatLog('flooded room, long stare'); return true; } return false; },8,1.5); });
+    if(z===5) say('So many fans. Every one of them turning for nobody.',4600,'you');
+    if(z===2) say('Every chair is facing the middle of the room.',4200,'you');
+  }
+  function updateStory(t,dt){
+    var z=zoneAtXZ(pos.x,pos.z);
+    if(!story.started){ story.started=true; story.t0=gt; say('No. No, no. That is not my ceiling.',4200,'you'); }
+    if(!story.wakeHint&&gt>story.t0+14){ story.wakeHint=true; say('My hands will not stop shaking. Somewhere east, something is humming.',5200,'you'); }
+    if(z&&!story.zoneSeen[z]){ story.zoneSeen[z]=gt; onEnterZone(z); }
+    if(story.phoneRinging&&!story.answered&&gt>=story.ringNext){
+      ringSound(); story.ringNext=gt+2.4; emitNoise(PHONE.x,PHONE.z,10);
+    }
+    phoneMat.emissive.setHex((story.phoneRinging&&!story.answered&&((gt*2.5)%1<0.4))?0x663018:0);
+    if(story.sayQ.length&&gt>=story.sayNext){ var l=story.sayQ.shift(); caption(l.text,l.ms); speak(l.text,l.kind); story.sayNext=gt+l.ms/1000+0.6; }
+    for(var n=story.timers.length-1;n>=0;n--){ if(gt>=story.timers[n].at){ var fn=story.timers[n].fn; story.timers.splice(n,1); fn(); } }
+    /* power comes up with a stutter, or a slow ramp in safe mode */
+    if(powerOn&&powerLevel<1){
+      var el=gt-story.fitT-1.2;
+      if(el>0){
+        if(settings.safe||reduceMotion) powerLevel=Math.min(1,el/4);
+        else powerLevel=el<2.6?(hash(Math.floor(el*13),9,9)>0.5?0.9:0.05):1;
+      }
+    }
+    if(stair.open>0.3&&!story.stairSaid){ story.stairSaid=true; say("I'm sorry. I should have gone down.",5600,'tape'); }
+    var h='';
+    if(story.phoneRinging&&!story.answered&&nearPhone()) h='E · answer';
+    else if(nearPanel()) h=story.hasFuse?'E · fit the fuse':(story.fitted?'':'E · inspect the panel');
+    if(h!==story.hint){ story.hint=h; hintEl.textContent=h; hintEl.style.opacity=h?1:0; }
+  }
+  var hintEl=document.createElement('div'); hintEl.id='hint';
+  hintEl.style.cssText='position:absolute;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .3s;font-family:var(--mono);font-size:.82rem;letter-spacing:.08em;color:var(--on-accent);background:var(--accent);padding:.3rem .8rem';
+  stage.appendChild(hintEl);
+
+  /* ---------- notebook map and chalk ---------- */
+  var visited={}, chalk=[], chalkMeshes=[], mapOpen=false, mapNext=0;
+  var ZONE_NAMES={1:'WAKE',2:'CUBICLES',3:'BREAK ROOM',4:'DARK WING',5:'SERVERS',6:'STAIRS',8:'FLOODED'};
+  function markVisited(){
+    var ci=Math.floor(pos.x/S), cj=Math.floor(pos.z/S), z0=zoneAt(ci,cj);
+    for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){ var zz=zoneAt(ci+a,cj+b); if(zz&&(zz===z0||(a===0&&b===0))) visited[(ci+a)+','+(cj+b)]=1; }
+  }
+  function drawMap(cv){
+    var g=cv.getContext('2d'), W=cv.width, Hh=cv.height, cs=Math.floor(Math.min(W/(LW+1),Hh/(LH+1))), ox=Math.floor((W-cs*LW)/2), oy=Math.floor((Hh-cs*LH)/2);
+    g.fillStyle='#d9cfa0'; g.fillRect(0,0,W,Hh);
+    g.strokeStyle='rgba(120,100,40,0.18)'; g.lineWidth=1;
+    for(var i=0;i<=LW;i++){ g.beginPath(); g.moveTo(ox+i*cs,oy); g.lineTo(ox+i*cs,oy+LH*cs); g.stroke(); }
+    for(var j=0;j<=LH;j++){ g.beginPath(); g.moveTo(ox,oy+j*cs); g.lineTo(ox+LW*cs,oy+j*cs); g.stroke(); }
+    var seenZone={};
+    for(var k in visited){
+      var q=k.split(','), ci=+q[0], cj=+q[1], zz=zoneAt(ci,cj), x=ox+ci*cs, y=oy+cj*cs;
+      g.fillStyle=zz===6?'#e8d65a':'#efe6bd'; g.fillRect(x,y,cs,cs); seenZone[zz]=seenZone[zz]||[0,0,0]; seenZone[zz][0]+=ci+0.5; seenZone[zz][1]+=cj+0.5; seenZone[zz][2]++;
+    }
+    g.strokeStyle='#2a2410'; g.lineWidth=Math.max(2,cs/9); g.lineCap='round';
+    for(var k2 in visited){
+      var r=k2.split(','), ci2=+r[0], cj2=+r[1], x2=ox+ci2*cs, y2=oy+cj2*cs;
+      if(wallEast(ci2,cj2)){ g.beginPath(); g.moveTo(x2+cs,y2); g.lineTo(x2+cs,y2+cs); g.stroke(); }
+      if(wallEast(ci2-1,cj2)){ g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2,y2+cs); g.stroke(); }
+      if(wallNorth(ci2,cj2)){ g.beginPath(); g.moveTo(x2,y2+cs); g.lineTo(x2+cs,y2+cs); g.stroke(); }
+      if(wallNorth(ci2,cj2-1)){ g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2+cs,y2); g.stroke(); }
+    }
+    g.fillStyle='#4a3f16'; g.font='600 '+Math.max(9,Math.floor(cs*0.34))+'px monospace'; g.textAlign='center'; g.textBaseline='middle';
+    for(var zk in seenZone){ var sz=seenZone[zk], nm=ZONE_NAMES[zk]; if(nm&&sz[2]>2) g.fillText(nm,ox+sz[0]/sz[2]*cs,oy+sz[1]/sz[2]*cs); }
+    g.strokeStyle='#f4efe0'; g.lineWidth=Math.max(2,cs/10);
+    chalk.forEach(function(c){ var cx=ox+c.x/S*cs, cy=oy+c.z/S*cs, r2=cs*0.18; g.beginPath(); g.moveTo(cx-r2,cy-r2); g.lineTo(cx+r2,cy+r2); g.moveTo(cx+r2,cy-r2); g.lineTo(cx-r2,cy+r2); g.stroke(); });
+    var px=ox+pos.x/S*cs, py=oy+pos.z/S*cs, f=forward(), rr=cs*0.32;
+    g.fillStyle='#a02818'; g.beginPath(); g.moveTo(px+f.x*rr*1.5,py+f.z*rr*1.5); g.lineTo(px-f.z*rr-f.x*rr,py+f.x*rr-f.z*rr); g.lineTo(px+f.z*rr-f.x*rr,py-f.x*rr-f.z*rr); g.closePath(); g.fill();
+  }
+  var chalkMat=null;
+  function placeChalk(){
+    if(!running||exited) return;
+    if(chalk.length>=14){ caption('The chalk is down to a nub.',2500); return; }
+    if(!chalkMat){ var c=mkCanvas(64,64), x=c.getContext('2d'); x.strokeStyle='rgba(245,240,225,0.9)'; x.lineWidth=7; x.lineCap='round'; x.beginPath(); x.moveTo(10,12); x.lineTo(54,52); x.moveTo(54,12); x.lineTo(10,52); x.stroke();
+      var tx=new THREE.CanvasTexture(c); chalkMat=new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}); }
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5),chalkMat); m.rotation.x=-Math.PI/2; m.position.set(pos.x,0.03,pos.z); scene.add(m);
+    chalk.push({x:pos.x,z:pos.z}); chalkMeshes.push(m); scratchSound(); emitNoise(pos.x,pos.z,3);
+    if(chalk.length===1) caption('A chalk X on the floor. It will still be there when you come back.',3500);
+  }
+
+  /* ---------- opening cutscene (an optional video file; the game starts without it) ---------- */
+  var introEl=document.getElementById('intro'), introVid=document.getElementById('introvid');
+  var intro={active:false,done:/nointro/.test(location.search)}, INTRO_SRC='assets/intro.mp4';
+  function fadeIn(){
+    fadeEl.style.transition='none'; fadeEl.style.opacity=1; void fadeEl.offsetWidth;
+    fadeEl.style.transition='opacity 3s ease'; fadeEl.style.opacity=0;
+  }
+  function finishIntro(){
+    if(!intro.active) return; intro.active=false; intro.done=true;
+    try{introVid.pause();}catch(e){}
+    introEl.hidden=true; fadeIn(); setRunning(true);
+  }
+  function startIntro(){
+    intro.active=true; overlay.hidden=true; introEl.hidden=false;
+    introVid.addEventListener('ended',finishIntro,{once:true}); introVid.addEventListener('error',finishIntro,{once:true});
+    introVid.src=INTRO_SRC;
+    var pr=introVid.play(); if(pr&&pr.catch) pr.catch(finishIntro);
+    setTimeout(function(){ if(intro.active&&introVid.readyState<2) finishIntro(); },6000);
+  }
+  function beginRun(){
+    if(!intro.done&&!intro.active) startIntro();
+    else if(!intro.active){ if(!story.started) fadeIn(); setRunning(true); }
+  }
+  introEl.addEventListener('click',finishIntro);
+
   /* ---------- input and state ---------- */
   var overlay=document.getElementById('overlay'), hud=document.getElementById('hud'), enterBtn=document.getElementById('enter');
   var keys={}, running=false, started=false, dragMode=false, dragging=false, hudTimer=null;
@@ -910,6 +1222,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
   /* exact numbers live only here, on the pause card */
   function renderStats(){
+    drawMap(document.getElementById('nbmap'));
     [['grip',grip],['hyd',hydration],['chg',battery]].forEach(function(r){
       document.getElementById('b-'+r[0]).style.width=Math.round(r[1]*100)+'%';
       document.getElementById('s-'+r[0]).textContent=Math.round(r[1]*100)+'%';
@@ -922,7 +1235,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function enter(){
     started=true; initAudio();
     var done=false;
-    function drag(){ if(done) return; done=true; dragMode=true; setRunning(true); statusEl.textContent='Mouse look is on drag. Pointer lock was not available.'; }
+    function drag(){ if(done) return; done=true; dragMode=true; beginRun(); statusEl.textContent='Mouse look is on drag. Pointer lock was not available.'; }
     if(!canvas.requestPointerLock){ drag(); return; }
     try{
       var r=canvas.requestPointerLock();
@@ -931,13 +1244,13 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
   enterBtn.addEventListener('click',enter);
   document.addEventListener('pointerlockchange',function(){
-    if(document.pointerLockElement===canvas){ dragMode=false; setRunning(true); }
-    else if(!dragMode&&!exited){ setRunning(false); }
+    if(document.pointerLockElement===canvas){ dragMode=false; beginRun(); }
+    else if(!dragMode&&!exited){ if(intro.active){ intro.active=false; intro.done=true; introEl.hidden=true; try{introVid.pause();}catch(e){} } setRunning(false); }
   });
   document.getElementById('exit-back').addEventListener('click',function(){
     exited=false; fadeEl.style.opacity=0; exitEl.hidden=true; stair.open=0; pos.x=SX0-7; pos.z=SZC; yaw=-Math.PI/2; pitch=0; enter();
   });
-  document.addEventListener('pointerlockerror',function(){ if(!running){ dragMode=true; setRunning(true); } });
+  document.addEventListener('pointerlockerror',function(){ if(!running&&!intro.active){ dragMode=true; beginRun(); } });
   document.addEventListener('mousemove',function(e){
     if(!running) return;
     var locked=document.pointerLockElement===canvas;
@@ -949,6 +1262,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   window.addEventListener('mouseup',function(){dragging=false;});
   window.addEventListener('keydown',function(e){
     keys[e.code]=true;
+    if(intro.active&&e.code==='Escape'){ finishIntro(); return; }
+    if(e.code==='KeyE'&&running&&!exited&&!e.repeat) interact();
+    if(e.code==='KeyM'&&running&&!exited){ mapOpen=true; }
+    if(e.code==='KeyC'&&running&&!exited&&!e.repeat) placeChalk();
     if(e.code==='KeyF'&&running&&!exited){flashOn=!flashOn;emitNoise(pos.x,pos.z,6);}
     if(e.code==='KeyN'&&running&&!exited&&!e.repeat) toggleWriting();
     if(e.code==='KeyP'||(e.code==='Escape'&&dragMode)){
@@ -957,8 +1274,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     }
     if(running&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>-1) e.preventDefault();
   });
-  window.addEventListener('keyup',function(e){keys[e.code]=false;});
-  window.addEventListener('blur',function(){keys={};});
+  window.addEventListener('keyup',function(e){keys[e.code]=false; if(e.code==='KeyM') mapOpen=false;});
+  window.addEventListener('blur',function(){keys={}; mapOpen=false;});
 
   /* ---------- controls panel ---------- */
   function syncUI(){
@@ -974,6 +1291,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     document.getElementById(k).addEventListener('input',function(e){settings[k]=parseFloat(e.target.value);syncUI();});
   });
   document.getElementById('safe').addEventListener('change',function(e){settings.safe=e.target.checked;syncUI();});
+  document.getElementById('voice').addEventListener('change',function(e){settings.voice=e.target.checked; if(!settings.voice&&window.speechSynthesis) try{window.speechSynthesis.cancel();}catch(x){}});
   document.getElementById('presets').addEventListener('click',function(e){
     var p=e.target.getAttribute&&e.target.getAttribute('data-preset'); if(!p) return;
     Object.keys(PRESETS[p]).forEach(function(k){settings[k]=PRESETS[p][k];}); syncUI(); statusEl.textContent='Preset: '+e.target.textContent;
@@ -1010,7 +1328,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       var mf=((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
       var mr=((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
       if(writing&&(mf||mr)) setWriting(false);
-      if(writing){ mf=0; mr=0; }
+      if(writing||mapOpen){ mf=0; mr=0; }
       var jog=false, sp=1.6;
       var tx=(f.x*mf+rx*mr), tz=(f.z*mf+rz*mr), l=Math.hypot(tx,tz)||1;
       var wvx=mf||mr?tx/l*sp:0, wvz=mf||mr?tz/l*sp:0;
@@ -1024,7 +1342,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     }
     var idle=!running&&!reduceMotion?Math.sin((t-t0)*0.25)*0.04:0;
     var bob=(running&&!reduceMotion)?Math.sin(bobPhase*Math.PI)*0.03:0;
-    writePitch+=((writing?-0.8:0)-writePitch)*Math.min(1,dt*(reduceMotion?30:3));
+    writePitch+=(((writing||mapOpen)?-0.8:0)-writePitch)*Math.min(1,dt*(reduceMotion?30:3));
     camera.position.set(pos.x,1.7+bob,pos.z); camera.rotation.y=yaw+idle; camera.rotation.x=Math.max(-1.45,pitch+writePitch);
 
     /* flashlight: a resource tied to Grip. Below half Grip the beam wavers and the battery drains ~25% faster;
@@ -1062,7 +1380,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       var fx=fig.position.x-pos.x, fz=fig.position.z-pos.z, fd=Math.hypot(fx,fz), fw=forward();
       var dot=(fx*fw.x+fz*fw.z)/fd;
       if(dot>0.97&&lineClear(pos.x,pos.z,fig.position.x,fig.position.z)) figStare+=dt; else figStare=Math.max(0,figStare-dt);
-      if(figStare>0.7||fd<11||figT>45){ hideFigure(); if(running){ humDip(); } }
+      if(figStare>figCfg.stare||fd<figCfg.minD||figT>figCfg.hold){ hideFigure(); figCfg={hold:45,minD:11,stare:0.7}; if(running){ humDip(); } }
     }
 
     for(var e=events.length-1;e>=0;e--){ if(t>events[e].t0+events[e].dur+2.2) events.splice(e,1); }
@@ -1072,7 +1390,9 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(t>nextAssign){assignLamps(pos.x,pos.z,t);nextAssign=t+0.25;}
     updatePanels(t);
     var near=updateLamps(t,dt);
-    if(live){ updateStats(dt,near); updateOccupant(t,dt); updateStair(t,dt); }
+    if(live){ markVisited(); updateStory(t,dt); updateStats(dt,near); updateOccupant(t,dt); updateStair(t,dt); }
+    var mo=document.getElementById('mapov');
+    if(mapOpen&&live){ mo.style.opacity=1; if(t>mapNext){ drawMap(document.getElementById('mapcv')); mapNext=t+0.2; } } else mo.style.opacity=0;
     var pd=updatePulse(dt);
     updateAudio(near,running);
     updateBodyAudio(pd[0],pd[1],live);
@@ -1085,12 +1405,15 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     state:function(){return {grip:grip,hydration:hydration,battery:battery,notes:notebook.slice(),writeCredit:writeCredit,writing:writing,
       pos:{x:pos.x,z:pos.z},occ:{state:occ.state,interest:occ.interest,x:occ.x,z:occ.z,inView:occ.inView},
       dir:{budget:dir.budget,quietUntil:dir.quietUntil,ambientSince:dir.ambientSince,log:dir.log.slice()},
-      stair:{open:stair.open,unlocked:stair.unlocked},gt:gt,exited:exited};},
+      stair:{open:stair.open,unlocked:stair.unlocked},gt:gt,exited:exited,hasFuse:story.hasFuse,fitted:story.fitted,zone:zoneAtXZ(pos.x,pos.z)};},
     set:function(o){ if('grip' in o) grip=o.grip; if('hydration' in o) hydration=o.hydration; if('battery' in o) battery=o.battery; if('flashOn' in o) flashOn=o.flashOn; },
     teleport:function(x,z,y){pos.x=x;pos.z=z; if(y!==undefined) yaw=y;},
     collectNote:collectNote, toggleWriting:toggleWriting,
     simDirector:function(sec){ var n=Math.round(sec/0.05); for(var k=0;k<n;k++){ gt+=0.05; dirTick(0.05,performance.now()/1000); } },
-    dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC}
+    dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC},
+    story:story, interact:interact, zoneAt:zoneAt, zoneAtXZ:zoneAtXZ, LW:LW, LH:LH, wallEast:wallEast, wallNorth:wallNorth, pointBlocked:pointBlocked,
+    power:function(){return {on:powerOn,level:powerLevel};}, visited:visited, chalk:chalk, placeChalk:placeChalk, drawMap:drawMap,
+    skipIntro:function(){ intro.done=true; }, intro:intro
   };
   frame();
 })();
