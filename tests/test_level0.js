@@ -44,6 +44,9 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
   await until(page, () => window.__hum.furniture.ready || window.__hum.furniture.failed, null, 40000);
   const fur = await page.evaluate(() => ({ ready: window.__hum.furniture.ready, groups: window.__hum.furniture.groups.length }));
   check('furniture models load and replace the stand-ins', fur.ready && fur.groups > 30, fur);
+  await until(page, () => window.__hum.creatures.ready || window.__hum.creatures.failed, null, 40000);
+  const cre = await page.evaluate(() => { const c = window.__hum.creatures; return { ready: c.ready, clips: Object.keys(c.lib).sort().map((n) => n + ':' + Object.keys(c.lib[n].acts).sort().join('+')) }; });
+  check('three creature models load with their animations', cre.ready && cre.clips.join() === 'level:crawl+idle,nofront:face+idle+walk,stoop:idle+reach', cre);
   // Flood fill on a 0.2 m grid with the player's own width: nothing we placed may wall off an objective.
   const walk = await page.evaluate(() => {
     const h = window.__hum, G = 0.2, R = 0.3, free = (x, z) => { for (let a = 0; a < 8; a++) if (h.pointBlocked(x + Math.cos(a * Math.PI / 4) * R, z + Math.sin(a * Math.PI / 4) * R)) return false; return !h.pointBlocked(x, z); };
@@ -119,6 +122,7 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
   s = await st(page);
   check('fuse picked up', s.hasFuse);
   await until(page, () => window.__hum.story.beats.some((b) => /dark wing/.test(b)), null, 90000);
+  check('the dark wing sighting is the Stoop', await page.evaluate(() => window.__hum.figure().who === 'stoop'), await page.evaluate(() => window.__hum.figure()));
   check('dark wing sighting beat fired', await page.evaluate(() => window.__hum.story.beats.some((b) => /dark wing/.test(b))), await page.evaluate(() => window.__hum.story.beats));
 
   // --- fit the fuse ---
@@ -132,7 +136,18 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
   s = await st(page);
   check('stair unlocks with power', s.stair.unlocked);
   await until(page, () => window.__hum.story.beats.some((b) => /behind/.test(b)), null, 120000);
+  check('what is behind you is No Front', await page.evaluate(() => window.__hum.figure().who === 'nofront'), await page.evaluate(() => window.__hum.figure()));
   check('behind-you beat fired after the fans stopped', await page.evaluate(() => window.__hum.story.beats.some((b) => /behind/.test(b))));
+
+  // --- flooded room: the Level Head crawls at you and never arrives ---
+  await page.evaluate(() => window.__hum.teleport(6, 45.5, Math.PI));
+  await until(page, () => window.__hum.story.beats.some((b) => /flooded/.test(b)), null, 90000);
+  check('the flooded room holds the Level Head', await page.evaluate(() => window.__hum.figure().who === 'level'), await page.evaluate(() => window.__hum.figure()));
+  await page.evaluate(() => { window.__near = 99; window.__crawled = false; const f = () => { const g = window.__hum.figure(), p = window.__hum.state().pos; if (g.on && g.who === 'level') { window.__near = Math.min(window.__near, Math.hypot(g.x - p.x, g.z - p.z)); if (g.clip === 'crawl') window.__crawled = true; requestAnimationFrame(f); } }; f();
+    const g = window.__hum.figure(), p = window.__hum.state().pos; window.__hum.teleport(p.x, p.z, Math.atan2(p.x - g.x, p.z - g.z)); });
+  await until(page, () => window.__hum.figure().who !== 'level', null, 90000);
+  const lv = await page.evaluate(() => ({ near: window.__near, crawled: window.__crawled, on: window.__hum.figure().on }));
+  check('it crawls, stays out of reach and vanishes', lv.crawled && lv.near > 1.5 && lv.near < 90 && !lv.on, lv);
 
   // --- stairwell door opens, exit card ---
   await page.evaluate(() => window.__hum.teleport(56, 30, -Math.PI / 2));

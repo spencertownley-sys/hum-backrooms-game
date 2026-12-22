@@ -664,16 +664,16 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     A.fanGain.gain.setTargetAtTime(story.fansOn?settings.hum*0.16*Math.pow(clamp01(1-fd/34),1.5):0,t,story.fansOn?0.3:1.4);
   }
 
-  /* ---------- silhouette ---------- */
-  var fig=new THREE.Group(), figMat=new THREE.MeshBasicMaterial({color:0x040302});
+  /* ---------- the figure: a plain silhouette until the creature models are in, and the fallback if they never are ---------- */
+  var fig=new THREE.Group(), figBox=new THREE.Group(), figMat=new THREE.MeshBasicMaterial({color:0x040302});
   (function(){
-    var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,0.95,10),figMat); torso.position.y=1.2; fig.add(torso);
-    var head=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),figMat); head.position.y=1.82; fig.add(head);
-    [-0.1,0.1].forEach(function(x){var l=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.76,0.12),figMat);l.position.set(x,0.38,0);fig.add(l);});
-    [-0.31,0.31].forEach(function(x){var a=new THREE.Mesh(new THREE.BoxGeometry(0.06,1.0,0.06),figMat);a.position.set(x,1.1,0);fig.add(a);});
-    fig.visible=false; scene.add(fig);
+    var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,0.95,10),figMat); torso.position.y=1.2; figBox.add(torso);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),figMat); head.position.y=1.82; figBox.add(head);
+    [-0.1,0.1].forEach(function(x){var l=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.76,0.12),figMat);l.position.set(x,0.38,0);figBox.add(l);});
+    [-0.31,0.31].forEach(function(x){var a=new THREE.Mesh(new THREE.BoxGeometry(0.06,1.0,0.06),figMat);a.position.set(x,1.1,0);figBox.add(a);});
+    fig.add(figBox); fig.visible=false; scene.add(fig);
   })();
-  var figOn=false, figT=0, figStare=0;
+  var figOn=false, figT=0, figStare=0, figWho=null, figPhase=0, figP=0, figRy=0, figStep=0; // phase 0 waits to be noticed, 1 reacts, 2 sinks back into the dark
   function forward(){return {x:-Math.sin(yaw),z:-Math.cos(yaw)};}
   function spawnFigure(){
     var f=forward();
@@ -682,12 +682,11 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       var dx=Math.cos(a)*f.x-Math.sin(a)*f.z, dz=Math.sin(a)*f.x+Math.cos(a)*f.z;
       var tx=pos.x+dx*dist, tz=pos.z+dz*dist;
       if(pointBlocked(tx,tz)||!lineClear(pos.x,pos.z,tx,tz)) continue;
-      fig.position.set(tx,0,tz); fig.rotation.y=Math.atan2(pos.x-tx,pos.z-tz); fig.visible=true; figOn=true; figT=0; figStare=0;
-      humDip(); return true;
+      return placeFigAt(tx,tz);
     }
     return false;
   }
-  function hideFigure(){ fig.visible=false; figOn=false; }
+  function hideFigure(){ fig.visible=false; figOn=false; figWho=null; }
   function startBlackout(t){
     var f=forward(), d=10+Math.random()*8, lat=(Math.random()-0.5)*6;
     events.push({x:pos.x+f.x*d-f.z*lat,z:pos.z+f.z*d+f.x*lat,r:11,t0:t,dur:7});
@@ -973,26 +972,32 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     /* FLOODED ROOM: one armchair facing the door, the rest given up */
     put('wingback',5.6,46.55,P,{r:0.3}); put('table',9.3,51.4,0.7,{rx:P-0.12,y:-0.1}); put('dining',2.6,52.3,2,{rx:1.4,y:-0.12}); put('bookcase',0.45,42,P/2,{rz:0.05}); put('dining',9.8,41,0.6,{rz:-1.45,y:-0.12});
   }
+  function readGlb(buf){
+    var dv=new DataView(buf), jl=dv.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=28+jl, src=new Uint8Array(buf);
+    var T={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}, N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
+    return {j:j,
+      attr:function(k){ // copies one accessor out of the interleaved buffer
+        var a=j.accessors[k], v=j.bufferViews[a.bufferView], n=N[a.type], C=T[a.componentType], out=new C(a.count*n), st=v.byteStride||n*C.BYTES_PER_ELEMENT;
+        var at=bin+(v.byteOffset||0)+(a.byteOffset||0), B=n*C.BYTES_PER_ELEMENT, u=new Uint8Array(out.buffer);
+        for(var i=0;i<a.count;i++) for(var b=0;b<B;b++) u[i*B+b]=src[at+i*st+b];
+        return new THREE.BufferAttribute(out,n,!!a.normalized);
+      },
+      texture:function(){
+        var iv=j.bufferViews[j.images[0].bufferView];
+        return new Promise(function(ok,no){
+          var url=URL.createObjectURL(new Blob([new Uint8Array(buf,bin+(iv.byteOffset||0),iv.byteLength)],{type:'image/jpeg'})), im=new Image();
+          im.onload=function(){ URL.revokeObjectURL(url); var t=new THREE.Texture(im); t.flipY=false; t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; t.needsUpdate=true; ok(t); };
+          im.onerror=function(){ no(new Error('model texture')); }; im.src=url;
+        });
+      }};
+  }
   function parseProp(buf){
-    var dv=new DataView(buf), jl=dv.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=28+jl;
-    var T={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}, N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
-    function attr(k){ // copies one accessor out of the interleaved buffer
-      var a=j.accessors[k], v=j.bufferViews[a.bufferView], n=N[a.type], C=T[a.componentType], out=new C(a.count*n), st=v.byteStride||n*C.BYTES_PER_ELEMENT;
-      var at=bin+(v.byteOffset||0)+(a.byteOffset||0), B=n*C.BYTES_PER_ELEMENT, u=new Uint8Array(out.buffer), src=new Uint8Array(buf);
-      for(var i=0;i<a.count;i++) for(var b=0;b<B;b++) u[i*B+b]=src[at+i*st+b];
-      return new THREE.BufferAttribute(out,n,!!a.normalized);
-    }
-    var p=j.meshes[0].primitives[0], geo=new THREE.BufferGeometry(), nd=j.nodes.filter(function(n){return 'mesh' in n;})[0], a=j.accessors[p.attributes.POSITION], iv=j.bufferViews[j.images[0].bufferView];
+    var g=readGlb(buf), j=g.j, attr=g.attr, p=j.meshes[0].primitives[0], geo=new THREE.BufferGeometry(), nd=j.nodes.filter(function(n){return 'mesh' in n;})[0], a=j.accessors[p.attributes.POSITION];
     geo.setAttribute('position',attr(p.attributes.POSITION)); geo.setAttribute('normal',attr(p.attributes.NORMAL)); geo.setAttribute('uv',attr(p.attributes.TEXCOORD_0)); geo.setIndex(attr(p.indices));
     var sc=(nd.scale||[1,1,1]), tr=(nd.translation||[0,0,0]), den=a.normalized?32767:1;
     var base=new THREE.Matrix4().compose(new THREE.Vector3().fromArray(tr),new THREE.Quaternion(),new THREE.Vector3().fromArray(sc));
     var size=[0,1,2].map(function(k){return (a.max[k]-a.min[k])/den*sc[k];});
-    return new Promise(function(ok,no){
-      var url=URL.createObjectURL(new Blob([new Uint8Array(buf,bin+(iv.byteOffset||0),iv.byteLength)],{type:'image/jpeg'})), im=new Image();
-      im.onload=function(){ URL.revokeObjectURL(url); var t=new THREE.Texture(im); t.flipY=false; t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; t.needsUpdate=true;
-        ok({geo:geo,base:base,size:size,mat:new THREE.MeshStandardMaterial({map:t,color:0xa8a8a8,roughness:0.88,side:THREE.DoubleSide})}); };
-      im.onerror=function(){ no(new Error('prop texture')); }; im.src=url;
-    });
+    return g.texture().then(function(t){ return {geo:geo,base:base,size:size,mat:new THREE.MeshStandardMaterial({map:t,color:0xa8a8a8,roughness:0.88,side:THREE.DoubleSide})}; });
   }
   var furniture={ready:false,failed:false,groups:[]};
   function loadFurniture(){
@@ -1055,6 +1060,68 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     furniture.groups.forEach(function(f){ var b=f.b, dx=Math.max(b[0]-pos.x,0,pos.x-b[2]), dz=Math.max(b[1]-pos.z,0,pos.z-b[3]); f.m.visible=dx*dx+dz*dz<30*30; });
   }
   loadFurniture();
+
+  /* ---------- creatures: assets/creatures/*.glb, made by tools/rig-creatures.py ----------
+     Three original designs, one skinned mesh each, facing +z, in metres, with baked looping clips.
+     stoop: folded against the ceiling (idle), then one hand braces up there and the other reaches for you (reach).
+     nofront: its head is on backwards. +z is the face side; from the other side there is only hair (idle, walk, face).
+     level: bent over backwards on hands and feet, head upright and still (idle, crawl). Until they load, or if they never do, the silhouettes stay. */
+  function parseCreature(buf){
+    var g=readGlb(buf), j=g.j, sk=j.skins[0], inv=g.attr(sk.inverseBindMatrices).array, mn=j.nodes.findIndex(function(n){return 'mesh' in n;}), p=j.meshes[j.nodes[mn].mesh].primitives[0], geo=new THREE.BufferGeometry();
+    [['position','POSITION'],['normal','NORMAL'],['uv','TEXCOORD_0'],['skinIndex','JOINTS_0'],['skinWeight','WEIGHTS_0']].forEach(function(a){ geo.setAttribute(a[0],g.attr(p.attributes[a[1]])); }); geo.setIndex(g.attr(p.indices));
+    return g.texture().then(function(tex){
+      var mat=new THREE.MeshStandardMaterial({map:tex,roughness:0.6,skinning:true}), root=new THREE.Group();
+      var N=j.nodes.map(function(n,k){
+        var o=k===mn?new THREE.SkinnedMesh(geo,mat):(sk.joints.indexOf(k)>=0?new THREE.Bone():new THREE.Group()); o.name=n.name||('n'+k);
+        if(n.translation) o.position.fromArray(n.translation); if(n.rotation) o.quaternion.fromArray(n.rotation); if(n.scale) o.scale.fromArray(n.scale); return o;
+      });
+      j.nodes.forEach(function(n,k){ (n.children||[]).forEach(function(c){ N[k].add(N[c]); }); }); j.scenes[j.scene||0].nodes.forEach(function(k){ root.add(N[k]); });
+      N[mn].frustumCulled=false; N[mn].bind(new THREE.Skeleton(sk.joints.map(function(k){return N[k];}),sk.joints.map(function(k,i){return new THREE.Matrix4().fromArray(inv,i*16);})),new THREE.Matrix4());
+      var mixer=new THREE.AnimationMixer(root), acts={};
+      j.animations.forEach(function(an){
+        acts[an.name]=mixer.clipAction(new THREE.AnimationClip(an.name,-1,an.channels.map(function(c){
+          var sm=an.samplers[c.sampler], q=c.target.path==='rotation', T=q?THREE.QuaternionKeyframeTrack:THREE.VectorKeyframeTrack, path={rotation:'quaternion',translation:'position',scale:'scale'}[c.target.path];
+          return new T(N[c.target.node].name+'.'+path,g.attr(sm.input).array,g.attr(sm.output).array,sm.interpolation==='STEP'?THREE.InterpolateDiscrete:THREE.InterpolateLinear);
+        })));
+      });
+      return {root:root,mat:mat,mixer:mixer,acts:acts,now:null,
+        play:function(n,fade){ if(this.now===n) return; var a=acts[n]; a.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play(); if(this.now&&fade) acts[this.now].crossFadeTo(a,fade,false); else if(this.now) acts[this.now].stop(); this.now=n; },
+        shade:function(v){ mat.transparent=v<1; mat.opacity=v; mat.color.setRGB(0.30*v,0.285*v,0.26*v); }};
+    });
+  }
+  var creatures={ready:false,failed:false,lib:{}};
+  function wearCreature(host,n,clip){ // one body each, so it moves to whichever group needs it
+    host.children.slice().forEach(function(c){ if(c.userData.creature&&c.userData.creature!==n) host.remove(c); });
+    var C=creatures.lib[n]; if(C.root.parent!==host) host.add(C.root); C.mixer.stopAllAction(); C.now=null; C.play(clip); C.mixer.update(0); C.shade(1); return C;
+  }
+  function loadCreatures(){
+    if(location.protocol==='file:'||!window.fetch){ creatures.failed=true; return; }
+    var names=['stoop','nofront','level'];
+    Promise.all(names.map(function(n){ return fetch('assets/creatures/'+n+'.glb').then(function(r){ if(!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(parseCreature).then(function(c){ c.root.userData.creature=n; creatures.lib[n]=c; }); }))
+      .then(function(){ creatures.ready=true; }).catch(function(e){ creatures.failed=true; if(window.console) console.warn('Creature models did not load, keeping the silhouettes: '+(e&&e.stack||e)); });
+  }
+  loadCreatures();
+  /* What a placed creature does once you have looked at it long enough. It never reaches you in Level 0. No strobing here, so safe mode needs no branch. */
+  function actFigure(dt,fd){
+    var C=creatures.lib[figWho], ease;
+    if(figPhase===0){
+      if(figStare>figCfg.stare||fd<figCfg.minD){ figPhase=1; figP=0; humDip(); C.play({stoop:'reach',nofront:'face',level:'crawl'}[figWho],figWho==='stoop'?1.1:0.45); if(figWho==='level') C.acts.crawl.setEffectiveTimeScale(1.7); }
+      else if(figT>figCfg.hold){ figPhase=2; figP=0; }
+    } else if(figPhase===1){
+      figP+=dt; gripDrain(dt*0.012);
+      if(figWho==='nofront'){ ease=clamp01(figP/1.1); ease=ease*ease*(3-2*ease); fig.rotation.y=figRy+Math.PI*ease; } // the back turns out to have a face
+      if(figWho==='level'&&fd>4.4){
+        var sx=(pos.x-fig.position.x)/fd, sz=(pos.z-fig.position.z)/fd;
+        if(!pointBlocked(fig.position.x+sx*0.9,fig.position.z+sz*0.9)){ fig.position.x+=sx*1.05*dt; fig.position.z+=sz*1.05*dt; fig.rotation.y=Math.atan2(sx,sz);
+          figStep+=dt; if(figStep>0.32){ figStep=0; occStep(fd,clamp01((sz*Math.sin(yaw)-sx*Math.cos(yaw)+1)/2)*2-1); } } // hands slapping the floor
+      }
+      if(figP>(figCfg.act||2.8)||fd<1.5){ figPhase=2; figP=0; humDip(); }
+    } else {
+      figP+=dt; C.shade(clamp01(1-figP/0.8));
+      if(figP>=0.8){ hideFigure(); C.shade(1); figCfg={hold:45,minD:11,stare:0.7}; return; }
+    }
+    C.mixer.update(dt);
+  }
   function updateDoorLamps(){ stair.lamps.forEach(function(m,k){ m.color.setHex(k<notebook.length?0xffb53a:0x2a1c08); }); }
   function updateStair(t,dt){
     var d=Math.hypot(SX0-pos.x,SZC-pos.z);
@@ -1119,13 +1186,13 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
      but you only see it down a clear line. Stare at it and it backs off; close to 7m and it breaks off. Phase 1b/2 add Hunting. */
   var OCC_NAMES=['Dormant','Curious','Stalking'];
   var occ={x:32,z:58,state:0,interest:0,lx:32,lz:58,nextUp:0,watch:0,retreat:0,los:false,losNext:0,inView:false,wasSeen:false,stepAcc:0};
-  var occG=new THREE.Group();
+  var occG=new THREE.Group(), occBox=new THREE.Group();
   (function(){
-    var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.2,10),figMat); torso.position.y=1.55; occG.add(torso);
-    var head=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),figMat); head.position.y=2.35; head.name='head'; occG.add(head);
-    [-0.09,0.09].forEach(function(x){var l=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.0,0.1),figMat); l.position.set(x,0.5,0); occG.add(l);});
-    [-0.28,0.28].forEach(function(x){var a=new THREE.Mesh(new THREE.BoxGeometry(0.045,1.55,0.045),figMat); a.position.set(x,1.2,0); occG.add(a);});
-    occG.visible=false; scene.add(occG);
+    var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.2,10),figMat); torso.position.y=1.55; occBox.add(torso);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),figMat); head.position.y=2.35; head.name='head'; occBox.add(head);
+    [-0.09,0.09].forEach(function(x){var l=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.0,0.1),figMat); l.position.set(x,0.5,0); occBox.add(l);});
+    [-0.28,0.28].forEach(function(x){var a=new THREE.Mesh(new THREE.BoxGeometry(0.045,1.55,0.045),figMat); a.position.set(x,1.2,0); occBox.add(a);});
+    occG.add(occBox); occG.visible=false; scene.add(occG);
   })();
   function emitNoise(x,z,loud){
     var d=Math.hypot(occ.x-x,occ.z-z), range=loud*1.8;
@@ -1182,10 +1249,18 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       if(occ.stepAcc>1.1){ occ.stepAcc=0; occStep(d,Math.max(-1,Math.min(1,(ox*Math.cos(yaw)-oz*Math.sin(yaw))/d))); }
     }
     /* model */
-    occG.visible=los&&d<34;
+    occG.visible=los&&d<34&&figWho!=='nofront'; // it is never in two places at once
     if(occG.visible){
-      occG.position.set(occ.x,0,occ.z); occG.rotation.y=Math.atan2(pos.x-occ.x,pos.z-occ.z);
-      if(!reduceMotion) occG.getObjectByName('head').rotation.z=Math.sin(t*0.7)*0.4;
+      var toYou=Math.atan2(pos.x-occ.x,pos.z-occ.z), N=creatures.ready&&creatures.lib.nofront;
+      occG.position.set(occ.x,0,occ.z); occBox.visible=!N;
+      if(N){ // it walks toes first, so coming closer it shows you its hair, and leaving it never stops looking at you
+        if(N.root.parent!==occG) occ.turn=wearCreature(occG,'nofront','idle')&&toYou+Math.PI;
+        var face=occ.state>0&&watched, want=face?toYou:(sp>0.15?Math.atan2(-mx,-mz):toYou+Math.PI), df=Math.atan2(Math.sin(want-occ.turn),Math.cos(want-occ.turn));
+        occ.turn+=Math.sign(df)*Math.min(Math.abs(df),dt*2.2); occG.rotation.y=occ.turn;
+        N.play(sp>0.15?'walk':(face?'face':'idle'),0.4); if(N.now==='walk') N.acts.walk.setEffectiveTimeScale(sp/0.74); N.mixer.update(dt);
+      } else {
+        occG.rotation.y=toYou; if(!reduceMotion) occG.getObjectByName('head').rotation.z=Math.sin(t*0.7)*0.4;
+      }
     }
     /* Grip: seeing it hurts, more so up close; being stalked hurts a little even unseen */
     if(inView) gripDrain(dt*(0.006+0.016*(1-d/34))*(occ.state>0?1:0.4));
@@ -1212,8 +1287,12 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var figCfg={hold:45,minD:11,stare:0.7};
   function placeFigAt(x,z,cfg){
     if(pointBlocked(x,z)) return false;
-    fig.position.set(x,0,z); fig.rotation.y=Math.atan2(pos.x-x,pos.z-z); fig.visible=true; figOn=true; figT=0; figStare=0;
-    figCfg=cfg||{hold:45,minD:11,stare:0.7}; humDip(); return true;
+    cfg=cfg||{hold:45,minD:11,stare:0.7};
+    var who=creatures.ready?(cfg.who||'nofront'):null, a;
+    if(who&&cfg.room) for(a=0;a<8;a++) if(pointBlocked(x+Math.cos(a*0.785)*cfg.room,z+Math.sin(a*0.785)*cfg.room)) return false;
+    fig.position.set(x,0,z); figRy=Math.atan2(pos.x-x,pos.z-z)+(who==='nofront'?Math.PI:0); fig.rotation.y=figRy; fig.visible=true; figOn=true; figT=0; figStare=0; figPhase=0; figP=0; figWho=who;
+    figBox.visible=!who; if(who) wearCreature(fig,who,'idle');
+    figCfg=cfg; humDip(); return true;
   }
   /* a standing silhouette somewhere ahead of you inside one zone, at least minD away */
   function placeFigInZone(zone,minD,maxD,cfg){
@@ -1232,7 +1311,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     for(var d=5;d>=2.6;d-=0.6) for(var k=0;k<7;k++){
       var a=[0,0.5,-0.5,1.0,-1.0,1.5,-1.5][k], ca=Math.cos(a), sa=Math.sin(a);
       var bx=-f.x*ca-f.z*sa, bz=-f.z*ca+f.x*sa, tx=pos.x+bx*d, tz=pos.z+bz*d;
-      if(zoneAtXZ(tx,tz)===zoneAtXZ(pos.x,pos.z)&&lineClear(pos.x,pos.z,tx,tz)&&placeFigAt(tx,tz,{hold:14,minD:1.6,stare:0.45})) return true;
+      if(zoneAtXZ(tx,tz)===zoneAtXZ(pos.x,pos.z)&&lineClear(pos.x,pos.z,tx,tz)&&placeFigAt(tx,tz,{hold:14,minD:1.6,stare:0.45,act:2.8})) return true;
     }
     return false;
   }
@@ -1276,8 +1355,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
   function onEnterZone(z){
     if(z===3){ story.phoneRinging=true; story.ringNext=gt+1; }
-    if(z===4) later(3.5,function(){ retry(function(){ if(placeFigInZone(4,13,20,{hold:25,minD:4,stare:0.8})||placeFigInZone(4,7,13,{hold:25,minD:4,stare:0.8})){ beatLog('dark wing, far end'); return true; } return false; },12,1.5); });
-    if(z===8) later(3,function(){ retry(function(){ if(placeFigInZone(8,8,15,{hold:20,minD:3,stare:1.0})||placeFigAt(6,53.5,{hold:20,minD:3,stare:1.0})){ beatLog('flooded room, long stare'); return true; } return false; },8,1.5); });
+    if(z===4) later(3.5,function(){ retry(function(){ if(placeFigInZone(4,8,14,{hold:25,minD:4,stare:0.8,who:'stoop',room:1.1,act:3.4})||placeFigInZone(4,6,18,{hold:25,minD:4,stare:0.8,who:'stoop',room:0.8,act:3.4})){ beatLog('dark wing, far end'); return true; } return false; },12,1.5); });
+    if(z===8) later(3,function(){ retry(function(){ if(placeFigInZone(8,8,15,{hold:20,minD:3,stare:1.0,who:'level',room:0.9,act:4})||placeFigAt(6,53.5,{hold:20,minD:3,stare:1.0,who:'level',act:4})){ beatLog('flooded room, long stare'); return true; } return false; },8,1.5); });
     if(z===5) say('So many fans. Every one of them turning for nobody.',4600,'you');
     if(z===2) say('Every chair is facing the middle of the room.',4200,'you');
   }
@@ -1548,7 +1627,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       var fx=fig.position.x-pos.x, fz=fig.position.z-pos.z, fd=Math.hypot(fx,fz), fw=forward();
       var dot=(fx*fw.x+fz*fw.z)/fd;
       if(dot>0.97&&lineClear(pos.x,pos.z,fig.position.x,fig.position.z)) figStare+=dt; else figStare=Math.max(0,figStare-dt);
-      if(figStare>figCfg.stare||fd<figCfg.minD||figT>figCfg.hold){ hideFigure(); figCfg={hold:45,minD:11,stare:0.7}; if(running){ humDip(); } }
+      if(figWho) actFigure(dt,fd);
+      else if(figStare>figCfg.stare||fd<figCfg.minD||figT>figCfg.hold){ hideFigure(); figCfg={hold:45,minD:11,stare:0.7}; if(running){ humDip(); } }
     }
 
     for(var e=events.length-1;e>=0;e--){ if(t>events[e].t0+events[e].dur+2.2) events.splice(e,1); }
@@ -1583,7 +1663,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC},
     story:story, interact:interact, zoneAt:zoneAt, zoneAtXZ:zoneAtXZ, LW:LW, LH:LH, wallEast:wallEast, wallNorth:wallNorth, pointBlocked:pointBlocked,
     power:function(){return {on:powerOn,level:powerLevel};}, visited:visited, chalk:chalk, placeChalk:placeChalk, drawMap:drawMap,
-    furniture:furniture, info:function(){return renderer.info.render;}, skipIntro:function(){ intro.done=true; }, intro:intro
+    furniture:furniture, creatures:creatures, placeFigAt:placeFigAt, figure:function(){return {on:figOn,who:figWho,phase:figPhase,x:fig.position.x,z:fig.position.z,ry:fig.rotation.y,clip:figWho&&creatures.lib[figWho].now};}, info:function(){return renderer.info.render;}, skipIntro:function(){ intro.done=true; }, intro:intro
   };
   frame();
 })();
