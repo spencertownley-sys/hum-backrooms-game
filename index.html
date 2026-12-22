@@ -318,11 +318,98 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     g.strokeStyle='rgba(40,34,12,0.7)';g.lineWidth=4;g.strokeRect(0,0,256,256);
     return finishTex(c,200,200);
   }
-  var wallMat=new THREE.MeshStandardMaterial({map:wallTexture(),roughness:0.95,metalness:0});
-  var floorMat=new THREE.MeshStandardMaterial({map:carpetTexture(),roughness:0.9,metalness:0});
-  var ceilMat=new THREE.MeshStandardMaterial({map:ceilingTexture(),roughness:0.95,metalness:0});
-  var pillarMat=new THREE.MeshStandardMaterial({color:0xaa9a50,roughness:0.95});
-  var panelMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+  /* Surfaces. The canvases above are only stand-ins: assets/textures/*.webp (tools/bake-surfaces.py) replace them once loaded. Wallpaper, carpet
+     and ceiling are mapped in world metres, so they run on across cell and wall joints, and one stain map is laid over the whole level at other
+     scales than the surfaces so that nothing visibly repeats. `edge` is the level plan with blurred walls: dirt and shade where floor and ceiling meet them. */
+  var TILE=S/6; // one ceiling tile, metres. Six to a cell, so the lamps can sit in the grid
+  function edgeTexture(){
+    var c=mkCanvas(1024,960), g=c.getContext('2d'), k=1024/(LW*S), w, i, j;
+    g.fillStyle='#000'; g.fillRect(0,0,1024,960); g.lineCap='round';
+    for(w=14;w>=0;w--){
+      var a=Math.round(255*Math.pow(1-w/15,1.7)); g.strokeStyle='rgb('+a+','+a+','+a+')'; g.lineWidth=(0.2+w*0.105)*k; g.beginPath();
+      for(i=-1;i<LW;i++)for(j=-1;j<LH;j++){
+        if(wallEast(i,j)){ g.moveTo((i+1)*S*k,j*S*k); g.lineTo((i+1)*S*k,(j+1)*S*k); }
+        if(wallNorth(i,j)){ g.moveTo(i*S*k,(j+1)*S*k); g.lineTo((i+1)*S*k,(j+1)*S*k); }
+      }
+      g.stroke();
+    }
+    var t=new THREE.CanvasTexture(c); t.flipY=false; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter; return t;
+  }
+  var noGrime=new THREE.DataTexture(new Uint8Array([128,0,0,255]),1,1,THREE.RGBAFormat);
+  var surfU={grime:{value:noGrime},edge:{value:edgeTexture()}};
+  var SURF={
+    wall:{map:wallTexture,tile:[4.2,3],real:1.06,rough:0.86,bump:0.9,uv:'abs(wn.x)>0.5?vec2(vW.z,vW.y):vec2(vW.x,vW.y)',look:[
+      'float al=vW.x+vW.z, up=vW.y; vec3 g1=texture2D(uGrime,vec2(al/9.7,up/6.3+0.21)).rgb, g2=texture2D(uGrime,vec2(al/3.7+0.4,up/5.1)).rgb;',
+      'float runs=(g1.b+g2.b*0.6)*smoothstep(0.5,2.9,up), old=g1.g*0.9;',
+      'diffuseColor.rgb*=mix(0.86,1.10,g1.r*0.6+g2.r*0.4);',
+      'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.50,0.34,0.15),min(0.85,runs*0.6+old));',
+      'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.55,0.46,0.32),(1.0-smoothstep(0.0,1.0,up))*(0.25+0.75*g2.r));',
+      'diffuseColor.rgb*=1.0-0.42*exp(-up/0.16)-0.38*exp(-(HH-up)/0.20); wet=old*0.5;']},
+    carpet:{map:carpetTexture,tile:[1,1],real:1.6,rough:0.95,bump:1.0,uv:'vW.xz',look:[
+      'vec3 g1=texture2D(uGrime,vW.xz/12.7).rgb, g2=texture2D(uGrime,vW.zx/5.3+0.31).rgb; float occ=texture2D(uEdge,vW.xz/LEVEL).r;',
+      'diffuseColor.rgb*=mix(0.72,1.16,g1.r*0.6+g2.r*0.4); wet=max(g1.g,g2.g*0.6);',
+      'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.40,0.35,0.29),wet*0.9);',
+      'diffuseColor.rgb*=1.0-0.62*occ;']},
+    ceiling:{map:ceilingTexture,tile:[TILE,TILE],real:TILE*2,rough:0.93,bump:1.0,uv:'vW.xz',look:[
+      'vec2 id=floor(vW.xz/TILE); vec3 h=fract(sin(vec3(dot(id,vec2(12.9,78.2)),dot(id,vec2(39.3,11.1)),dot(id,vec2(73.1,52.2))))*43758.5);',
+      'vec3 g1=texture2D(uGrime,vW.xz/10.9+0.17).rgb; float occ=texture2D(uEdge,vW.xz/LEVEL).r;',
+      'diffuseColor.rgb*=0.91+0.10*h.x; diffuseColor.rgb*=mix(vec3(1.0),vec3(0.86,0.76,0.56),smoothstep(0.80,1.0,h.y)*0.75); diffuseColor.rgb*=mix(0.90,1.06,g1.r);',
+      'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.52,0.35,0.16),min(0.9,g1.g*(0.45+0.75*h.z)));',
+      'diffuseColor.rgb*=1.0-0.50*occ; sag=vec3(h.x-0.5,0.0,h.y-0.5)*0.085;']}
+  };
+  /* the stairwell: painted concrete and a scuffed steel door. No picture files, only speckle plus the shared stain map */
+  function speckle(base,n,a){ return function(){
+    var c=mkCanvas(512,512), g=c.getContext('2d'), k, r;
+    g.fillStyle=base; g.fillRect(0,0,512,512);
+    for(k=0;k<n;k++){ r=Math.random(); g.fillStyle=r<0.6?'rgba(0,0,0,'+a+')':'rgba(255,250,230,'+a*0.7+')'; r=0.5+Math.random()*Math.random()*3; g.fillRect(Math.random()*512,Math.random()*512,r,r); }
+    return finishTex(c,1,1); }; }
+  var steelLook=['float al=vW.x+vW.z, up=vW.y; vec3 g1=texture2D(uGrime,vec2(al/4.3+0.33,up/5.3+0.1)).rgb, g2=texture2D(uGrime,vec2(al/1.7,up/2.3)).rgb;',
+      'diffuseColor.rgb*=mix(0.62,1.15,g1.r*0.5+g2.r*0.5);',
+      'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.48,0.36,0.22),min(0.9,g1.g+(g1.b+g2.b*0.6)*smoothstep(0.3,2.6,up)*0.8));',
+      'diffuseColor.rgb*=1.0-0.55*exp(-up/0.30)-0.35*exp(-(HH-up)/0.20);'];
+  SURF.concrete={map:speckle('#6f6d5c',5200,0.16),tile:[1.3,1.3],rough:0.95,uv:SURF.wall.uv,look:steelLook};
+  /* lift: the door's resting height, so its marks travel with it when it slides up */
+  SURF.steel={lift:1.3,map:speckle('#4a5148',900,0.10),tile:[1.1,1.1],rough:0.55,uv:SURF.wall.uv,look:steelLook};
+  function surfaceMat(kind){
+    var d=SURF[kind], m=new THREE.MeshStandardMaterial({map:d.map(),roughness:d.rough,metalness:0}); m.map.repeat.set(1,1); d.mat=m; d.u={value:new THREE.Vector2(d.tile[0],d.tile[1])};
+    m.customProgramCacheKey=function(){ return 'surface-'+kind; };
+    m.onBeforeCompile=function(sh){
+      sh.uniforms.uGrime=surfU.grime; sh.uniforms.uEdge=surfU.edge; sh.uniforms.uTile=d.u;
+      sh.vertexShader='varying vec3 vW; uniform vec2 uTile;\n'+sh.vertexShader.replace('#include <project_vertex>',[
+        '#include <project_vertex>','vec4 wp=vec4(transformed,1.0); vec3 wn=normal;',
+        '#ifdef USE_INSTANCING','wp=instanceMatrix*wp; wn=normalize(mat3(instanceMatrix)*wn);','#endif',
+        'vW=(modelMatrix*wp).xyz;'+(d.lift?' vW.y+='+d.lift.toFixed(2)+'-modelMatrix[3].y;':'')+' vUv=('+d.uv+')/uTile;'].join('\n'));
+      sh.fragmentShader='varying vec3 vW; uniform sampler2D uGrime, uEdge;\n'+sh.fragmentShader
+        .replace('#include <map_fragment>','#include <map_fragment>\nfloat wet=0.0; vec3 sag=vec3(0.0);\n{ '+d.look.join('\n').replace(/HH/g,H.toFixed(2)).replace(/LEVEL/g,'vec2('+(LW*S).toFixed(1)+','+(LH*S).toFixed(1)+')').replace(/TILE/g,TILE.toFixed(6))+' }')
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.62,clamp(wet,0.0,1.0)*0.8);')
+        .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(sag,0.0)).xyz);');
+    };
+    return m;
+  }
+  var wallMat=surfaceMat('wall'), floorMat=surfaceMat('carpet'), ceilMat=surfaceMat('ceiling'), pillarMat=wallMat;
+  var trimMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.55}), skirtC=new THREE.Color(0x3a2c16).convertSRGBToLinear(), angleC=new THREE.Color(0xb8b092).convertSRGBToLinear();
+  var surfaces={ready:false,failed:false};
+  (function(){
+    if(location.protocol==='file:'){ surfaces.failed=true; return; } // the browser will not hand file:// pictures to WebGL
+    var max=renderer.capabilities.getMaxAnisotropy(), names=['wall','wall_n','carpet','carpet_n','ceiling','ceiling_n','grime'], ld=new THREE.TextureLoader();
+    Promise.all(names.map(function(n){ return new Promise(function(ok,no){ ld.load('assets/textures/'+n+'.webp',function(t){
+      t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(/_n$/.test(n)?2:n==='grime'?1:4,max); // more is not visible here and costs integrated graphics dearly
+       if(!/_n$|grime/.test(n)) t.encoding=THREE.sRGBEncoding; ok(t); },undefined,function(){ no(new Error(n)); }); }); }))
+      .then(function(t){
+        ['wall','carpet','ceiling'].forEach(function(k,i){ var d=SURF[k]; d.mat.map.dispose(); d.mat.map=t[i*2]; d.mat.normalMap=t[i*2+1]; d.mat.normalScale.set(d.bump,d.bump); d.u.value.set(d.real,d.real); d.mat.needsUpdate=true; });
+        surfU.grime.value=t[6]; surfaces.ready=true;
+      }).catch(function(e){ surfaces.failed=true; if(window.console) console.warn('Surface textures did not load, keeping the plain ones: '+(e&&e.message||e)); });
+  })();
+  /* the lamp's plastic lens: two tubes behind a prismatic sheet, in a dull metal frame */
+  function lensTexture(){
+    var c=mkCanvas(256,128), g=c.getContext('2d'), x, y;
+    for(y=0;y<128;y++){ var b=0.70+0.30*Math.max(Math.exp(-Math.pow((y-38)/17,2)),Math.exp(-Math.pow((y-90)/17,2))), v=Math.round(255*b); g.fillStyle='rgb('+v+','+v+','+v+')'; g.fillRect(0,y,256,1); }
+    g.fillStyle='rgba(0,0,0,0.10)'; for(x=0;x<256;x+=4) g.fillRect(x,0,1,128); for(y=0;y<128;y+=4) g.fillRect(0,y,256,1);
+    [0,1].forEach(function(e){ var q=g.createLinearGradient(e?256:0,0,e?216:40,0); q.addColorStop(0,'rgba(20,14,4,0.55)'); q.addColorStop(1,'rgba(20,14,4,0)'); g.fillStyle=q; g.fillRect(e?216:0,0,40,128); });
+    g.strokeStyle='#6f6a58'; g.lineWidth=7; g.strokeRect(0,0,256,128);
+    return finishTex(c,1,1);
+  }
+  var panelMat=new THREE.MeshBasicMaterial({map:lensTexture(),toneMapped:false});
 
   var floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),floorMat); floor.rotation.x=-Math.PI/2; scene.add(floor);
   var ceil=new THREE.Mesh(new THREE.PlaneGeometry(200,200),ceilMat); ceil.rotation.x=Math.PI/2; ceil.position.y=H; scene.add(ceil);
@@ -374,7 +461,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 
   /* ---------- chunks ---------- */
   var wallGeo=new THREE.BoxGeometry(1,1,1);
-  var panelGeo=new THREE.BoxGeometry(1.2,0.06,0.6);
+  var panelGeo=new THREE.BoxGeometry(TILE*2-0.03,0.024,TILE-0.03);
   var chunks=new Map();
   var dummy=new THREE.Object3D();
   function buildChunk(ci,cj){
@@ -392,6 +479,13 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       walls.forEach(function(w,n){dummy.position.set(w[0],H/2,w[1]);dummy.scale.set(w[2],H,w[3]);dummy.rotation.set(0,0,0);dummy.updateMatrix();wm.setMatrixAt(n,dummy.matrix);});
       wm.instanceMatrix.needsUpdate=true; group.add(wm);
     }
+    var foot=walls.concat(pills.map(function(p){ return [p[0],p[1],0.6,0.6]; }));
+    if(foot.length){ // vinyl skirting at the bottom, a metal angle where the ceiling grid ends
+      var tm=new THREE.InstancedMesh(wallGeo,trimMat,foot.length*2);
+      foot.forEach(function(w,n){ [[0.05,0.10,0.028,skirtC],[H-0.011,0.022,0.044,angleC]].forEach(function(q,k){
+        dummy.position.set(w[0],q[0],w[1]);dummy.scale.set(w[2]+q[2],q[1],w[3]+q[2]);dummy.rotation.set(0,0,0);dummy.updateMatrix();tm.setMatrixAt(n*2+k,dummy.matrix);tm.setColorAt(n*2+k,q[3]); }); });
+      tm.instanceMatrix.needsUpdate=true; group.add(tm);
+    }
     if(pills.length){
       var pm=new THREE.InstancedMesh(wallGeo,pillarMat,pills.length);
       pills.forEach(function(p,n){dummy.position.set(p[0],H/2,p[1]);dummy.scale.set(0.6,H,0.6);dummy.rotation.set(0,0,0);dummy.updateMatrix();pm.setMatrixAt(n,dummy.matrix);});
@@ -400,8 +494,9 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(panels.length){
       var qm=new THREE.InstancedMesh(panelGeo,panelMat,panels.length);
       panels.forEach(function(p,n){
-        dummy.position.set((p[0]+0.5)*S,H-0.03,(p[1]+0.5)*S);dummy.scale.set(1,1,1);
-        dummy.rotation.set(0,hash(p[0],p[1],6)>0.5?Math.PI/2:0,0);dummy.updateMatrix();qm.setMatrixAt(n,dummy.matrix);
+        var turned=hash(p[0],p[1],6)>0.5; // two tiles long, one wide, half a tile off centre: exactly in the grid
+        dummy.position.set((p[0]+0.5)*S+(turned?TILE/2:0),H,(p[1]+0.5)*S+(turned?0:TILE/2));dummy.scale.set(1,1,1);
+        dummy.rotation.set(0,turned?Math.PI/2:0,0);dummy.updateMatrix();qm.setMatrixAt(n,dummy.matrix);
         qm.setColorAt(n,lampTint);
       });
       qm.instanceMatrix.needsUpdate=true; group.add(qm); rec.pmesh=qm;
@@ -786,8 +881,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var stair={open:0,unlocked:false,msgCool:0,lamps:[],status:null,door:null};
   function buildStair(){
     var g=new THREE.Group();
-    var conc=new THREE.MeshStandardMaterial({color:0x8a8a7c,roughness:0.97});
-    var doorMat=new THREE.MeshStandardMaterial({color:0x5a5f58,roughness:0.55,metalness:0.5});
+    var conc=surfaceMat('concrete'), doorMat=surfaceMat('steel');
     function box(mat,cx,cy,cz,sx,sy,sz){var m=new THREE.Mesh(wallGeo,mat); m.position.set(cx,cy,cz); m.scale.set(sx,sy,sz); g.add(m); return m;}
     box(conc,SX1,H/2,SZC,0.4,H,S+0.4);
     box(conc,SXC,H/2,SZ1,S+0.4,H,0.4);
@@ -1663,7 +1757,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC},
     story:story, interact:interact, zoneAt:zoneAt, zoneAtXZ:zoneAtXZ, LW:LW, LH:LH, wallEast:wallEast, wallNorth:wallNorth, pointBlocked:pointBlocked,
     power:function(){return {on:powerOn,level:powerLevel};}, visited:visited, chalk:chalk, placeChalk:placeChalk, drawMap:drawMap,
-    furniture:furniture, creatures:creatures, placeFigAt:placeFigAt, figure:function(){return {on:figOn,who:figWho,phase:figPhase,x:fig.position.x,z:fig.position.z,ry:fig.rotation.y,clip:figWho&&creatures.lib[figWho].now};}, info:function(){return renderer.info.render;}, skipIntro:function(){ intro.done=true; }, intro:intro
+    furniture:furniture, creatures:creatures, surfaces:surfaces, placeFigAt:placeFigAt, figure:function(){return {on:figOn,who:figWho,phase:figPhase,x:fig.position.x,z:fig.position.z,ry:fig.rotation.y,clip:figWho&&creatures.lib[figWho].now};}, info:function(){return renderer.info.render;}, skipIntro:function(){ intro.done=true; }, intro:intro
   };
   frame();
 })();

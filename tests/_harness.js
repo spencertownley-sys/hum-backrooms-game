@@ -20,7 +20,7 @@ async function launch() {
     await page.route('**/three.min.js', (r) => r.fulfill({ path: local, contentType: 'application/javascript' }));
   }
   // The repo at http://hum.local/, because browsers refuse fetch() (the furniture models) from file://.
-  const types = { '.html': 'text/html; charset=utf-8', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary' };
+  const types = { '.html': 'text/html; charset=utf-8', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary', '.webp': 'image/webp' };
   await page.route('http://hum.local/**', (r) => {
     const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname));
     return fs.existsSync(f) ? r.fulfill({ path: f, contentType: types[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 });

@@ -44,6 +44,8 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
   await until(page, () => window.__hum.furniture.ready || window.__hum.furniture.failed, null, 40000);
   const fur = await page.evaluate(() => ({ ready: window.__hum.furniture.ready, groups: window.__hum.furniture.groups.length }));
   check('furniture models load and replace the stand-ins', fur.ready && fur.groups > 30, fur);
+  await until(page, () => window.__hum.surfaces.ready || window.__hum.surfaces.failed, null, 40000);
+  check('wallpaper, carpet and ceiling textures load', await page.evaluate(() => window.__hum.surfaces.ready));
   await until(page, () => window.__hum.creatures.ready || window.__hum.creatures.failed, null, 40000);
   const cre = await page.evaluate(() => { const c = window.__hum.creatures; return { ready: c.ready, clips: Object.keys(c.lib).sort().map((n) => n + ':' + Object.keys(c.lib[n].acts).sort().join('+')) }; });
   check('three creature models load with their animations', cre.ready && cre.clips.join() === 'level:crawl+idle,nofront:face+idle+walk,stoop:idle+reach', cre);
