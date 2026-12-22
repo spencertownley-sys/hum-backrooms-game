@@ -41,12 +41,12 @@ function check(name, ok, extra) { console.log((ok ? 'PASS ' : 'FAIL ') + name + 
   check('redo moves it again', (await entry(desk)).x === d1.x);
 
   // --- remove and bring back ---
-  await look(20, 48, 12); await settle();
-  p = await at('coffee@18.2,48'); await page.mouse.click(p.x, p.y);
+  await look(24, 48, 12); await settle();
+  p = await at('egg@26.9,50.9'); await page.mouse.click(p.x, p.y);
   await page.keyboard.press('Delete');
-  check('Delete removes the coffee table and its collision', (await entry('coffee@18.2,48')).gone && !(await solid(18.2, 48)));
+  check('Delete removes the egg chair and its collision', (await entry('egg@26.9,50.9')).gone && !(await solid(26.9, 50.9)));
   await page.click('#ed-gone summary'); await page.click('#ed-gonelist button');
-  check('it can be brought back from the list of removed things', !(await entry('coffee@18.2,48')).gone && (await solid(18.2, 48)));
+  check('it can be brought back from the list of removed things', !(await entry('egg@26.9,50.9')).gone && (await solid(26.9, 50.9)));
 
   // --- story items ---
   await look(14, 41, 9); await settle();
@@ -69,13 +69,13 @@ function check(name, ok, extra) { console.log((ok ? 'PASS ' : 'FAIL ') + name + 
   // --- blocking the way is reported ---
   // (written as a saved layout, with some values the game must refuse)
   const n0 = await count();
-  await page.evaluate(() => localStorage.setItem('hum.layout.level0', JSON.stringify(Object.assign(__hum.edit.edits(), { 'chester@30,31.3': [59.2, 30, 1.5708, 0], 'bogus@1,1': [1, 1, 0, 0], 'fridge@12.52,49.3': [900, 900, 0, 0], 'fuse@53,6.5': 0 }))));
+  await page.evaluate(() => localStorage.setItem('hum.layout.level0', JSON.stringify(Object.assign(__hum.edit.edits(), { 'chester@30,31.3': [59.2, 30, 1.5708, 0], 'bogus@1,1': [1, 1, 0, 0], 'record@27.6,41.5': [900, 900, 0, 0], 'fuse@53,6.5': 0 }))));
 
   // --- saved layout is applied when the page loads again ---
   await open();
   const d2 = await entry(desk);
   check('the layout is still there after a reload', d2.x === d1.x && (await count()) >= n0, { before: n0, after: await count() });
-  check('nonsense and forbidden saved values are ignored', (await entry('fridge@12.52,49.3')).x === 12.52 && !(await entry('fuse@53,6.5')).gone);
+  check('nonsense and forbidden saved values are ignored', (await entry('record@27.6,41.5')).x === 27.6 && !(await entry('fuse@53,6.5')).gone);
   const bl = await page.evaluate(() => [__hum.edit.blocked(), document.getElementById('ed-warn').hidden]);
   check('a blocked stairwell is reported', bl[0].indexOf('The stairwell') >= 0 && !bl[1], bl);
 

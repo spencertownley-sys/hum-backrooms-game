@@ -1128,7 +1128,14 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
      Every model and pickup gets an entry with a stable id (its name and where the code first put it). Edits are kept as {id:[x,z,turn,height]},
      or {id:0} for a removed one. LAYOUT holds edits that are now permanent: paste what the editor's Copy button gives you between the braces.
      Edits made in this browser are kept in localStorage and go on top. */
-  var LAYOUT={};
+  var LAYOUT={
+    "shoes@0.33,21.65":0,"shoes@0.33,23.05":0,"shoes@0.33,24.45":0,"shoes@0.33,25.85":0,"shoes@0.33,27.25":0,"shoes@0.33,28.65":[2.087,26.945,-1.5707963267948966,0],
+    "shoes@0.33,30.05":0,"shoes@0.33,31.45":0,"shoes@0.33,32.85":0,"mop@38,31.3":0,"desk@10,20.55":0,"windsor@10.1,21.45":0,"lamp@10.4,20.45":0,"mirror@11.72,23":0,
+    "drawers@7.2,20.42":0,"fig@0.7,34.9":0,"chester@30,31.3":0,"fig@28.5,31.4":0,"tvbench@30,24.35":0,"face@30,24.3":0,"swivel@34.5,25.5":0,"plant@56.5,31.3":0,
+    "fig@12.9,33.1":0,"coffee@18.2,48":0,"fridge@12.52,49.3":0,"vending@27.44,36":0,"rocker@53,14.2":0,"screen@39.2,16.5":0,"mirror@36.32,12":0,"filecab@47,13.5":0,
+    "bookcase@39,10":0,"filecab@50,19":0,"cabinet@44,8.6":0,"bed@44.5,50.85":0,"bedside@45.75,51.5":0,"lamp@45.75,51.5":0,"bedside@43.25,51.5":0,
+    "wingback@5.6,46.55":[6.279,53.272,6.285,0],"table@9.3,51.4":0,"dining@2.6,52.3":0,"dining@9.8,41":0,"note@5.6,46.5":[5.657,35.89,3.93,0]
+  };
   var STORE='hum.layout.level0', entries=[], entryById={};
   function round3(v){ return Math.round(v*1000)/1000; }
   function initLayout(){
@@ -1186,7 +1193,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function loadFurniture(){
     stageFurniture(); initLayout();
     if(location.protocol==='file:'||!window.fetch){ furniture.failed=true; return; } // browsers block fetch from file://, so the stand-ins stay
-    var names=['cell','bottle','fuse'].concat(MODELS.map(function(m){return m[0];})).filter(function(n,k,a){return a.indexOf(n)===k;}), lib={};
+    var names=['cell','bottle','fuse'].concat(entries.filter(function(e){return e.m&&!(e.gone&&e.d.gone);}).map(function(e){return e.n;})).filter(function(n,k,a){return a.indexOf(n)===k;}), lib={};
     Promise.all(names.map(function(n){
       return fetch('assets/props/'+n+'.glb').then(function(r){ if(!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(parseProp).then(function(m){ lib[n]=m; });
     })).then(function(){ placeFurniture(lib); }).catch(function(e){ furniture.failed=true; if(window.console) console.warn('Furniture models did not load, keeping the simple ones: '+(e&&e.stack||e)); });
@@ -1569,7 +1576,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function onEnterZone(z){
     if(z===3){ story.phoneRinging=true; story.ringNext=gt+1; }
     if(z===4) later(3.5,function(){ retry(function(){ if(placeFigInZone(4,8,14,{hold:25,minD:4,stare:0.8,who:'stoop',room:1.1,act:3.4})||placeFigInZone(4,6,18,{hold:25,minD:4,stare:0.8,who:'stoop',room:0.8,act:3.4})){ beatLog('dark wing, far end'); return true; } return false; },12,1.5); });
-    if(z===8) later(3,function(){ retry(function(){ if(placeFigInZone(8,8,15,{hold:20,minD:3,stare:1.0,who:'level',room:0.9,act:4})||placeFigAt(6,53.5,{hold:20,minD:3,stare:1.0,who:'level',act:4})){ beatLog('flooded room, long stare'); return true; } return false; },8,1.5); });
+    if(z===8) later(3,function(){ retry(function(){ if(placeFigInZone(8,8,15,{hold:20,minD:3,stare:1.0,who:'level',room:0.9,act:4})||placeFigAt(6,50.5,{hold:20,minD:3,stare:1.0,who:'level',act:4})){ beatLog('flooded room, long stare'); return true; } return false; },8,1.5); });
     if(z===5) say('So many fans. Every one of them turning for nobody.',4600,'you');
     if(z===2) say('Every chair is facing the middle of the room.',4200,'you');
   }
