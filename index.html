@@ -478,7 +478,17 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 
   /* ---------- flashlight ---------- */
   var flash=new THREE.SpotLight(0xfff2d0,0,24,0.5,0.5,1.2);
-  flash.position.set(0.15,-0.1,0); camera.add(flash); camera.add(flash.target); flash.target.position.set(0,0,-1);
+  flash.position.set(0.15,-0.1,0); 
+  /* the hand that holds it. Drawn at half size and half distance, so it looks the same but does not poke through walls.
+     The light sits at the lens, in front of the hand, and keeps the beam direction it always had. */
+  var hand=new THREE.Group(), beam=new THREE.Group(), handDip=0; hand.visible=false; camera.add(hand); camera.add(beam); beam.add(flash); beam.add(flash.target);
+  function updateHand(dt){
+    hand.visible=!!itemLib&&running&&!exited; if(!hand.visible) return;
+    handDip+=(((writing||mapOpen)?1:0)-handDip)*Math.min(1,dt*(reduceMotion?30:5));
+    var a=reduceMotion?0:1, sx=Math.sin(bobPhase*Math.PI*0.5)*0.004*a, sy=Math.abs(Math.cos(bobPhase*Math.PI*0.5))*0.004*a, shake=grip<0.5&&!reduceMotion&&!settings.safe?(0.5-grip)*0.004*Math.sin(gt*23):0;
+    hand.position.set(0.168+sx+shake,-0.158-sy-handDip*0.2,-0.194);
+  }
+  flash.target.position.set(0,0,-1);
   var flashOn=false, battery=1;
   var battMat=new THREE.MeshStandardMaterial({color:0x1a1a14,emissive:0x7dffa0,emissiveIntensity:0.9,roughness:0.6});
   var battGeo=new THREE.BoxGeometry(0.1,0.16,0.1);
@@ -487,16 +497,21 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var waterGeo=new THREE.CylinderGeometry(0.035,0.042,0.22,8), waterMat=new THREE.MeshStandardMaterial({color:0xd8c680,emissive:0x5e4f1a,roughness:0.35,transparent:true,opacity:0.9});
   var PICK_R={batt:0.7,note:1.0,water:0.8,fuse:0.9};
   var fuseMat=new THREE.MeshStandardMaterial({color:0xe8a23a,emissive:0x6a3a08,emissiveIntensity:1.0,roughness:0.3,transparent:true,opacity:0.92}), fuseGeo=new THREE.CylinderGeometry(0.03,0.03,0.2,10);
+  var itemLib=null, ITEM_MODEL={batt:['cell',0x7dffa0,0.4,1],water:['bottle',0xffdf9a,0.4,1],fuse:['fuse',0xffb060,0.9,1.25]}; // model, glow colour, glow, scale
   function makeItem(it,i,j){
-    var m;
-    if(it.type==='note'){ m=new THREE.Mesh(noteGeo,noteMat); m.rotation.set(-Math.PI/2,0,hash(i,j,14)*3.14); m.position.y=0.02; }
-    else if(it.type==='water'){ m=new THREE.Mesh(waterGeo,waterMat); m.position.y=0.11; }
-    else if(it.type==='fuse'){ m=new THREE.Mesh(fuseGeo,fuseMat); m.rotation.z=Math.PI/2; m.position.y=0.05; }
-    else { m=new THREE.Mesh(battGeo,battMat); m.rotation.y=hash(i,j,14)*3.14; m.position.y=0.08; }
-    if(it.y) m.position.y=it.y;
-    m.position.x=it.x; m.position.z=it.z;
-    return m;
+    var g=new THREE.Group(), m, a=hash(i,j,14)*3.14;
+    if(it.type==='note'){ m=new THREE.Mesh(noteGeo,noteMat); m.rotation.set(-Math.PI/2,0,a); m.position.y=it.y||0.02; }
+    else if(it.type==='water'){ m=new THREE.Mesh(waterGeo,waterMat); m.position.y=0.11+(it.y||0); }
+    else if(it.type==='fuse'){ m=new THREE.Mesh(fuseGeo,fuseMat); m.rotation.z=Math.PI/2; m.position.y=0.05+(it.y||0); }
+    else { m=new THREE.Mesh(battGeo,battMat); m.rotation.y=a; m.position.y=0.08+(it.y||0); }
+    g.add(m); g.position.set(it.x,0,it.z); g.userData={type:it.type,y:it.y||0,a:a}; dressItem(g);
+    return g;
   }
+  function dressItem(g){ // swaps the simple shape for its model once the models are in
+    var k=ITEM_MODEL[g.userData.type]; if(!itemLib||!k) return;
+    g.remove(g.children[0]); var m=propMesh(itemLib[k[0]],itemLib[k[0]].glow); m.matrix.premultiply(new THREE.Matrix4().makeScale(k[3],k[3],k[3])).premultiply(new THREE.Matrix4().makeRotationY(g.userData.a)); m.matrix.elements[13]+=g.userData.y; g.add(m);
+  }
+  function propMesh(L,mat){ var m=new THREE.Mesh(L.geo,mat||L.mat); m.matrixAutoUpdate=false; m.matrix.copy(L.base); return m; }
 
   /* ---------- player, collision ---------- */
   var PB=[]; // prop collision boxes [cx,cz,halfx,halfz], filled by buildProps
@@ -807,6 +822,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   /* ---------- props: the wrong furniture of the wing ---------- */
   var phoneMat=new THREE.MeshStandardMaterial({color:0x7a1c10,emissive:0x000000,roughness:0.5});
   var socketMat=new THREE.MeshBasicMaterial({color:0xff3020,toneMapped:false,fog:false});
+  var socketMesh=null, phoneModelMat=null, fittedFuse=null;
   var PHONE={x:12.4,z:41}, PANEL={x:51.8,z:42};
   var boxProps=new THREE.Group(), boxPB=[]; // stand-ins shown until the furniture models load (and kept if they cannot)
   function buildProps(){
@@ -830,15 +846,19 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       box(metal,cx,0.22,cz,0.06,0.44,0.06,0,false);
     }
     /* WAKE ROOM (x 0-12, z 20-36): a mattress on the carpet, a desk with a dead lamp, a long row of shoes all pointing at the wall */
+    standIn(function(){
     box(mattressM,3.2,0.14,27.2,1.1,0.28,2.1,0.12,true);
     box(sheet,3.1,0.31,28.0,1.0,0.06,1.1,0.12,false,0.05);
     box(cream,3.0,0.34,26.3,0.5,0.14,0.32,0.12,false);
+    });
+    put('mattress',3.2,27.2,0.12,{s:0.92});
     standIn(function(){ box(wood,10.6,0.38,21.4,1.6,0.76,0.7,0,true); });
     standIn(function(){ box(dark,10.9,0.9,21.4,0.12,0.3,0.12,0,false); });
-    for(var sh=0;sh<9;sh++){ var zz=21.5+sh*1.4; box(dark,0.45,0.05,zz,0.3,0.1,0.12,0,false); box(dark,0.45,0.05,zz+0.3,0.3,0.1,0.12,0,false); }
+    standIn(function(){ for(var sh=0;sh<9;sh++){ var zz=21.5+sh*1.4; box(dark,0.45,0.05,zz,0.3,0.1,0.12,0,false); box(dark,0.45,0.05,zz+0.3,0.3,0.1,0.12,0,false); } });
+    for(var sp=0;sp<9;sp++) put('shoes',0.33,21.65+sp*1.4,-Math.PI/2,{ghost:1});
     /* HUB: a rolling chair, a mop bucket, an extinguisher */
     standIn(function(){ chair(30.5,25.4,2.4,false); });
-    box(grey,38,0.25,31.4,0.4,0.5,0.4,0,true); box(mat(0xa01c10,0.5),46,1.0,24.4,0.18,0.5,0.18,0,false);
+    standIn(function(){ box(grey,38,0.25,31.4,0.4,0.5,0.4,0,true); }); put('mop',38,31.3,2.6,{r:0.3}); box(mat(0xa01c10,0.5),46,1.0,24.4,0.18,0.5,0.18,0,false);
     /* CUBICLE FARM (x 12-36, z 4-24): every chair is turned to face the same heap of furniture in the middle */
     var PX=24, PZ=13.5;
     [[13.6,21.4],[14,7.5],[14,11.5],[14,15.5],[34,8],[34,12],[34,16],[34,20],[18,5.7],[24,5.7],[30,5.7],[28.5,21.8],[32,21.8]].forEach(function(d,n){
@@ -850,9 +870,13 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       });
       var face=Math.atan2(nx,nz), sq=Math.round(face/(Math.PI/2))*Math.PI/2;
       put('desk',d[0],d[1],sq); put('swivel',d[0]+nx*1.05,d[1]+nz*1.05,face,n===7?{rz:1.45,y:-0.1}:{r:0.24});
-      box(screenM,d[0],0.98,d[1],0.5,0.36,0.05,Math.atan2(nx,nz),false);
+      standIn(function(){ box(screenM,d[0],0.98,d[1],0.5,0.36,0.05,Math.atan2(nx,nz),false); });
+      put('crt',d[0],d[1],sq,{y:0.76,ghost:1});
     });
-    [[19,10,0],[29,10,0],[19,17,0],[29,17,0],[24,22,1.5708]].forEach(function(w){ box(fabric,w[0],0.65,w[1],3.0,1.3,0.08,w[2],true); });
+    [[19,10,0],[29,10,0],[19,17,0],[29,17,0],[24,22,1.5708]].forEach(function(w){
+      standIn(function(){ box(fabric,w[0],0.65,w[1],3.0,1.3,0.08,w[2],true); });
+      [-1.02,0,1.02].forEach(function(o){ var t=w[2]>0; put('partition',w[0]+(t?0:o),w[1]+(t?o:0),w[2],{c:t?[0.06,0.51]:[0.51,0.06]}); });
+    });
     standIn(function(){ for(var k=0;k<34;k++){
       var a=hash(k,1,60)*6.283, r=hash(k,2,60)*1.75, hh=0.25+(1.9-r)*0.8+hash(k,3,60)*0.35, sz=0.45+hash(k,4,60)*0.8;
       box(k%3===0?wood2:(k%3===1?fabric:metal),PX+Math.cos(a)*r,hh,PZ+Math.sin(a)*r,sz,0.3+hash(k,5,60)*0.6,sz*0.8,hash(k,6,60)*6.283,false,(hash(k,7,60)-0.5)*1.6,(hash(k,8,60)-0.5)*1.6);
@@ -860,31 +884,42 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     PB.push([PX,PZ,2.3,2.3]);
     /* BREAK ROOM (x 12-28, z 32-52): the one warm room. A table laid for seven, a freestanding doorframe with nothing behind it, a ring of mugs */
     standIn(function(){ box(wood2,20,0.74,38.6,2.6,0.05,1.1,0,true); [[-1.2,-0.45],[1.2,-0.45],[-1.2,0.45],[1.2,0.45]].forEach(function(l){box(wood,20+l[0],0.37,38.6+l[1],0.06,0.74,0.06,0,false);}); });
-    for(var c=0;c<7;c++){ box(cup,18.9+c*0.37,0.82,38.6+(c%2?0.25:-0.25),0.08,0.1,0.08,0,false); }
+    standIn(function(){ for(var c=0;c<7;c++){ box(cup,18.9+c*0.37,0.82,38.6+(c%2?0.25:-0.25),0.08,0.1,0.08,0,false); } });
+    for(var cq=0;cq<7;cq++) put('mug',18.9+cq*0.37,38.6+(cq%2?0.25:-0.25),cq*1.7,{y:0.76,ghost:1});
     standIn(function(){ chair(18.6,37.2,0,false); chair(21.4,37.2,0,false); chair(18.6,40,Math.PI,false); chair(21.4,40,Math.PI,true); });
+    standIn(function(){
     box(grey,12.7,0.45,46,0.6,0.9,4.4,0,true); box(cream,12.8,1.0,49.3,0.8,2.0,0.8,0,true);
     box(vend,27.4,0.95,36,0.9,1.9,1.1,0,true); box(mat(0x9fc8a8,0.4,0x77a888),26.92,1.35,36,0.04,0.8,0.8,0,false);
+    });
     standIn(function(){ box(metal,20,0.3,48,0.5,0.6,0.5,0,true); });
     var dcx=22.4, dcz=46.6;
+    standIn(function(){
     box(wood,dcx-0.8,1.05,dcz,0.12,2.1,0.12,0,true); box(wood,dcx+0.8,1.05,dcz,0.12,2.1,0.12,0,true); box(wood,dcx,2.1,dcz,1.72,0.12,0.12,0,false);
     for(var m=0;m<9;m++){ var ma=m/9*6.283; box(cup,dcx+Math.cos(ma)*1.5,0.05,dcz+Math.sin(ma)*1.5,0.08,0.1,0.08,0,false); }
+    });
+    put('door',dcx,dcz,0); for(var mq=0;mq<9;mq++) put('mug',dcx+Math.cos(mq/9*6.283)*1.5,dcz+Math.sin(mq/9*6.283)*1.5,mq*2.1,{ghost:1});
+    standIn(function(){
     var ph=new THREE.Mesh(wallGeo,phoneMat); ph.position.set(PHONE.x-0.1,1.4,PHONE.z); ph.scale.set(0.14,0.24,0.18); g.add(ph);
     box(dark,PHONE.x-0.05,1.28,PHONE.z+0.17,0.06,0.06,0.2,0,false);
+    });
+    put('wallphone',12.165,PHONE.z,Math.PI/2,{y:1.2,ghost:1});
     /* DARK WING (x 36-56, z 4-24): a row of desk lamps on the floor, all lit and all facing the wall; filing cabinets knocked down across the hall */
     standIn(function(){ for(var q=0;q<12;q++){ var lx=38.4+q*1.45; box(metal,lx,0.05,4.7,0.2,0.1,0.2,0,false); box(bulb,lx,0.14,4.82,0.09,0.09,0.09,0,false); } });
     standIn(function(){ [[47,13.5,1.4,0.6,0.5],[39,10,0.7,1.4,0.2],[50,19,1.3,0.6,2.7],[44,8,1.4,0.6,1.1]].forEach(function(f){ box(metal,f[0],0.3,f[1],f[2],0.6,f[3],f[4],true); }); });
     box(dark,44,2.9,15,2.4,0.1,0.5,0.4,false);
     /* SERVER ROOM (x 36-52, z 32-52): racks, a roar of fans, and one made bed with the sheets turned back */
     [38.5,41.5,47,50.5].forEach(function(rx,ri){ for(var zr=35;zr<=49;zr+=2){
-      box(dark,rx,1.05,zr,0.7,2.1,0.9,0,true);
-      if(ri===1||ri===2){ var fx=rx+(ri===1?0.37:-0.37); box(((zr/2+ri)%3<1)?ledR:ledG,fx,1.5,zr-0.25,0.04,0.04,0.04,0,false); box(ledG,fx,1.2,zr+0.2,0.04,0.04,0.04,0,false); }
+      standIn(function(){ box(dark,rx,1.05,zr,0.7,2.1,0.9,0,true); });
+      put('rack',rx,zr,ri<2?Math.PI/2:-Math.PI/2,{s:[1.2,1,0.8]});
+      if(ri===1||ri===2){ var fx=rx+(ri===1?0.4:-0.4); box(((zr/2+ri)%3<1)?ledR:ledG,fx,1.5,zr-0.25,0.04,0.04,0.04,0,false); box(ledG,fx,1.2,zr+0.2,0.04,0.04,0.04,0,false); }
     }});
     standIn(function(){ box(metal,44.5,0.2,49.6,1.7,0.4,2.2,0,true); box(mattressM,44.5,0.5,49.6,1.55,0.22,2.05,0,false);
     box(sheet,44.35,0.65,50.2,1.5,0.06,1.0,0.08,false,0.04); box(sheet,44.9,0.7,48.5,1.2,0.05,0.5,0.35,false,0,0.1); box(cream,44.5,0.68,50.9,0.55,0.14,0.34,0,false);
     box(wood,46.3,0.3,50.6,0.4,0.6,0.4,0,true); box(dark,46.3,0.7,50.6,0.1,0.2,0.1,0,false); });
-    box(metal,PANEL.x+0.02,1.1,PANEL.z,0.2,1.6,1.3,0,false); box(grey,PANEL.x-0.1,1.1,PANEL.z,0.04,1.4,1.1,0,false);
-    var sk=new THREE.Mesh(wallGeo,socketMat); sk.position.set(PANEL.x-0.14,1.35,PANEL.z); sk.scale.set(0.04,0.14,0.34); g.add(sk);
-    [-0.35,0.35].forEach(function(o){ box(ledG,PANEL.x-0.14,1.0,PANEL.z+o,0.04,0.3,0.06,0,false); });
+    standIn(function(){ box(metal,PANEL.x+0.02,1.1,PANEL.z,0.2,1.6,1.3,0,false); box(grey,PANEL.x-0.1,1.1,PANEL.z,0.04,1.4,1.1,0,false); });
+    put('breaker',51.564,41.92,-Math.PI/2,{y:0.9,ghost:1});
+    var sk=socketMesh=new THREE.Mesh(wallGeo,socketMat); sk.position.set(PANEL.x-0.14,1.35,PANEL.z); sk.scale.set(0.04,0.14,0.34); g.add(sk);
+    standIn(function(){ [-0.35,0.35].forEach(function(o){ box(ledG,PANEL.x-0.14,1.0,PANEL.z+o,0.04,0.3,0.06,0,false); }); });
     /* FLOODED ROOM (x 0-12, z 36-56): ankle-deep water, one chair standing in the middle of it, an exit sign pointing at a blank wall */
     var water=new THREE.Mesh(new THREE.PlaneGeometry(11.6,19.6),new THREE.MeshStandardMaterial({color:0x14201f,roughness:0.04,metalness:0.55,transparent:true,opacity:0.72}));
     water.rotation.x=-Math.PI/2; water.position.set(6,0.07,46); g.add(water);
@@ -909,6 +944,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     /* HUB: a waiting area. The sofa faces a face */
     put('chester',30,31.3,P); put('fig',28.5,31.4,0,{r:0.25}); put('tvbench',30,24.35,0); put('face',30,24.3,0,{y:0.55,ghost:1}); put('swivel',34.5,25.5,2.4,{r:0.24});
     put('plant',56.5,31.3,1,{r:0.25});
+    [17.3,17.84,18.38].forEach(function(z){ put('filecab',12.53,z,P/2); });
     /* CUBICLE FARM: the heap. A house, thrown into one pile. One chair sits upright on top */
     function heap(n,x,z,ry,y,rx,rz){ put(n,24+x,13.5+z,ry,{y:y,rx:rx||0,rz:rz||0,ghost:1}); }
     heap('sofa',-1.0,1.15,-0.5,0,0,0.12); heap('chester',1.05,1.0,0.6,0,-0.15,-0.1); heap('bed',0.1,-0.7,2.7,0.1,-0.5,0.25);
@@ -926,10 +962,12 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       .forEach(function(c){ put(c[0],c[1],c[2],c[3],{r:0.22}); });
     put('egg',26.9,50.9,P/4); put('record',27.6,41.5,-P/2); put('fig',12.9,33.1,0.4,{r:0.25}); put('coffee',18.2,48,0.3);
     [44.6,45.8,47].forEach(function(z,k){ put('stool',13.45,z,k,{r:0.18}); });
+    put('mannequin',20,39.28,P,{s:1.12,y:0.03,ghost:1}); // the seventh place is taken
+    [44.55,45.72,46.89].forEach(function(z){ put('counter',12.46,z,P/2); }); put('fridge',12.52,49.3,P/2); put('vending',27.44,36,-P/2);
     /* DARK WING: twelve lamps bowed to the wall, a stopped clock, a rocking chair watching it */
     for(q=0;q<12;q++) put('arclamp',38.2+q*1.45,4.72,-P/2,{r:0.15});
     put('clock',55.65,14,-P/2); put('rocker',53,14.2,P/2,{r:0.28}); put('screen',39.2,16.5,0.6); put('mirror',36.32,12,P/2,{rx:-0.07});
-    put('drawers',47,13.5,0.5,{rx:P/2,y:-0.36}); put('bookcase',39,10,0.2,{rx:-P/2,y:-0.76}); put('drawers',50,19,2.7,{rx:P/2,y:-0.36}); put('cabinet',44,8.6,1.1,{rx:-P/2,y:-0.66});
+    put('filecab',47,13.5,0.5,{rx:-P/2,y:-0.24}); put('bookcase',39,10,0.2,{rx:-P/2,y:-0.76}); put('filecab',50,19,2.7,{rx:-P/2,y:-0.24}); put('cabinet',44,8.6,1.1,{rx:-P/2,y:-0.66});
     /* SERVER ROOM: the bed from the first night, made, with its lamp on */
     put('bed',44.5,50.85,P); put('bedside',45.75,51.5,P); put('lamp',45.75,51.5,0,{y:0.55,ghost:1}); put('bedside',43.25,51.5,P);
     /* FLOODED ROOM: one armchair facing the door, the rest given up */
@@ -960,7 +998,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function loadFurniture(){
     stageFurniture();
     if(location.protocol==='file:'||!window.fetch){ furniture.failed=true; return; } // browsers block fetch from file://, so the stand-ins stay
-    var names=MODELS.map(function(m){return m[0];}).filter(function(n,k,a){return a.indexOf(n)===k;}), lib={};
+    var names=['hand','cell','bottle','fuse'].concat(MODELS.map(function(m){return m[0];})).filter(function(n,k,a){return a.indexOf(n)===k;}), lib={};
     Promise.all(names.map(function(n){
       return fetch('assets/props/'+n+'.glb').then(function(r){ if(!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(parseProp).then(function(m){ lib[n]=m; });
     })).then(function(){ placeFurniture(lib); }).catch(function(e){ furniture.failed=true; if(window.console) console.warn('Furniture models did not load, keeping the simple ones: '+(e&&e.stack||e)); });
@@ -974,7 +1012,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       var mx=new THREE.Matrix4().makeTranslation(m[1],y+h/2,m[2]).multiply(M.makeRotationFromEuler(up)).multiply(T.makeTranslation(0,-h/2,0)).multiply(T.makeScale(s[0],s[1],s[2]));
       /* half extents of the turned box, for collision and the contact shadow */
       var e=mx.elements, hx=(Math.abs(e[0])*L.size[0]+Math.abs(e[4])*L.size[1]+Math.abs(e[8])*L.size[2])/2, hz=(Math.abs(e[2])*L.size[0]+Math.abs(e[6])*L.size[1]+Math.abs(e[10])*L.size[2])/2;
-      if(!o.ghost) PB.push([m[1],m[2],o.r||hx,o.r||hz]);
+      if(!o.ghost) PB.push([m[1],m[2],o.c?o.c[0]:(o.r||hx),o.c?o.c[1]:(o.r||hz)]);
       if(!o.ghost&&zoneAtXZ(m[1],m[2])!==8) shade.push([m[1],m[2],hx,hz]);
       if(m[0]==='arclamp'){ v.set(-0.375,1.5,0).applyMatrix4(mx); bulbs.push([v.x,v.y,v.z,0.1]); glows.push([v.x,1.15,4.12,1.5,2.2]); }
       if(m[0]==='lamp'&&zoneAtXZ(m[1],m[2])===5) bulbs.push([m[1],y+0.5,m[2],0.098,1]);
@@ -996,6 +1034,21 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     bulbs.forEach(function(b){ var l=new THREE.Mesh(b[4]?new THREE.CylinderGeometry(b[3],b[3]*1.05,0.17,16,1,true):new THREE.SphereGeometry(b[3],10,8),bm); l.position.set(b[0],b[1],b[2]); scene.add(l); });
     var gm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(g2),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
     glows.forEach(function(q){ var p=new THREE.Mesh(new THREE.PlaneGeometry(q[3],q[4]),gm); p.position.set(q[0],q[1],q[2]); scene.add(p); });
+    /* a dim screen here and there, and the light behind the vending glass (steady) */
+    var scr=new THREE.MeshBasicMaterial({color:0x16301f,transparent:true,opacity:0.75,toneMapped:false}), vg=new THREE.MeshBasicMaterial({color:0x3a5a48,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+    var CRT=[-0.009,0.255,0.076,0.247,0.23], VEND=[-0.07,1.15,0.395,0.66,1.08]; // where the glass is on each model: x, y, z, width, height
+    function pane(mat,x,z,ry,lx,y,lz,w,h){ var p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); p.position.set(x+lx*Math.cos(ry)+lz*Math.sin(ry),y,z-lx*Math.sin(ry)+lz*Math.cos(ry)); p.rotation.y=ry; scene.add(p); }
+    MODELS.forEach(function(m,n){
+      if(m[0]==='crt'&&hash(n,3,71)<0.4) pane(scr,m[1],m[2],m[3],CRT[0],0.76+CRT[1],CRT[2],CRT[3],CRT[4]);
+      if(m[0]==='vending') pane(vg,m[1],m[2],m[3],VEND[0],VEND[1],VEND[2],VEND[3],VEND[4]);
+    });
+    /* pickups, the phone, the fuse socket and the hand */
+    Object.keys(ITEM_MODEL).forEach(function(t){ var k=ITEM_MODEL[t], L=lib[k[0]]; L.glow=L.mat.clone(); L.glow.emissive.setHex(k[1]); L.glow.emissiveMap=L.mat.map; L.glow.emissiveIntensity=k[2]; });
+    itemLib=lib; chunks.forEach(function(rec){ rec.items.forEach(function(b){ dressItem(b.m); }); });
+    phoneModelMat=lib.wallphone.mat;
+    socketMesh.position.set(51.705,1.38,42); socketMesh.scale.set(0.02,0.05,0.05);
+    fittedFuse=propMesh(lib.fuse,lib.fuse.glow); fittedFuse.matrix.premultiply(new THREE.Matrix4().makeRotationY(Math.PI/2)).premultiply(new THREE.Matrix4().makeTranslation(51.66,1.35,42)); fittedFuse.visible=story.fitted; scene.add(fittedFuse);
+    var hm=propMesh(lib.hand); hm.matrix.premultiply(new THREE.Matrix4().makeRotationY(Math.PI)).premultiply(new THREE.Matrix4().makeScale(0.5,0.5,0.5)); hm.frustumCulled=false; hand.add(hm); beam.position.set(-0.02,-0.01,-0.36);
     furniture.ready=true; cullFurniture();
   }
   function cullFurniture(){ // fog hides everything past about 30 m, so rooms that far away are not drawn at all
@@ -1197,14 +1250,14 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function nearPhone(){ return Math.hypot(pos.x-PHONE.x,pos.z-PHONE.z)<2.4; }
   function nearPanel(){ return Math.hypot(pos.x-PANEL.x,pos.z-PANEL.z)<2.8; }
   function answerPhone(){
-    story.answered=true; story.phoneRinging=false; phoneMat.emissive.setHex(0); clickSound();
+    story.answered=true; story.phoneRinging=false; phoneMat.emissive.setHex(0); if(phoneModelMat) phoneModelMat.emissive.setHex(0); clickSound();
     say('...if you are hearing this, you are not asleep. And it is not a dream.',5600,'tape');
     say('Stay in the light. It only really sees you in the dark.',5000,'tape');
     say('The door at the east end is dead. It wants a fuse. Dark wing, north side. Take a light. And do not run.',7600,'tape');
     say('(The line goes flat.)',3000,'none');
   }
   function fitFuse(){
-    story.fitted=true; story.hasFuse=false; powerOn=true; story.fitT=gt; clickSound(); thump(); socketMat.color.setHex(0x40ff80); emitNoise(pos.x,pos.z,14);
+    story.fitted=true; story.hasFuse=false; powerOn=true; story.fitT=gt; clickSound(); thump(); socketMat.color.setHex(0x40ff80); if(fittedFuse) fittedFuse.visible=true; emitNoise(pos.x,pos.z,14);
     say('It is on. Why is it on? Who left it on?',4800,'you');
     later(7,function(){ story.fansOn=false; });
     later(10.5,function(){ [0,0.9,1.8,2.7].forEach(function(ms,n){ setTimeout(function(){ burst('lowpass',240,0.7,0.35,0.05+0.04*n,0,0.9); },ms*1000); }); });
@@ -1236,7 +1289,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(story.phoneRinging&&!story.answered&&gt>=story.ringNext){
       ringSound(); story.ringNext=gt+2.4; emitNoise(PHONE.x,PHONE.z,10);
     }
-    phoneMat.emissive.setHex((story.phoneRinging&&!story.answered&&((gt*2.5)%1<0.4))?0x663018:0);
+    var ringGlow=(story.phoneRinging&&!story.answered&&((gt*2.5)%1<0.4))?0x663018:0; phoneMat.emissive.setHex(ringGlow); if(phoneModelMat) phoneModelMat.emissive.setHex(ringGlow);
     if(story.sayQ.length&&gt>=story.sayNext){ var l=story.sayQ.shift(); caption(l.text,l.ms); speak(l.text,l.kind); story.sayNext=gt+l.ms/1000+0.6; }
     for(var n=story.timers.length-1;n>=0;n--){ if(gt>=story.timers[n].at){ var fn=story.timers[n].fn; story.timers.splice(n,1); fn(); } }
     /* power comes up with a stutter, or a slow ramp in safe mode */
@@ -1459,6 +1512,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     writePitch+=(((writing||mapOpen)?-0.8:0)-writePitch)*Math.min(1,dt*(reduceMotion?30:3));
     camera.position.set(pos.x,1.7+bob,pos.z); camera.rotation.y=yaw+idle; camera.rotation.x=Math.max(-1.45,pitch+writePitch);
 
+    updateHand(dt);
     /* flashlight: a resource tied to Grip. Below half Grip the beam wavers and the battery drains ~25% faster;
        below 45% it starts to stutter. Safe mode / reduced motion swap the stutter for a slow dim and the waver for a gentle sway. */
     if(flashOn&&battery>0&&live){
@@ -1521,6 +1575,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       dir:{budget:dir.budget,quietUntil:dir.quietUntil,ambientSince:dir.ambientSince,log:dir.log.slice()},
       stair:{open:stair.open,unlocked:stair.unlocked},gt:gt,exited:exited,hasFuse:story.hasFuse,fitted:story.fitted,zone:zoneAtXZ(pos.x,pos.z)};},
     set:function(o){ if('grip' in o) grip=o.grip; if('hydration' in o) hydration=o.hydration; if('battery' in o) battery=o.battery; if('flashOn' in o) flashOn=o.flashOn; },
+    look:function(p){pitch=p;},
+    models:function(){ var n=0,sw=0; chunks.forEach(function(r){r.items.forEach(function(b){ if(ITEM_MODEL[b.m.userData.type]){ n++; if(b.m.children[0].matrixAutoUpdate===false) sw++; } });}); return {hand:hand.visible,dip:handDip,pickups:n,swapped:sw,fuseShown:!!fittedFuse&&fittedFuse.visible}; },
     teleport:function(x,z,y){pos.x=x;pos.z=z; if(y!==undefined) yaw=y;},
     collectNote:collectNote, toggleWriting:toggleWriting,
     simDirector:function(sec){ var n=Math.round(sec/0.05); for(var k=0;k<n;k++){ gt+=0.05; dirTick(0.05,performance.now()/1000); } },

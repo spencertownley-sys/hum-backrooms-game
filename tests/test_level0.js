@@ -58,6 +58,9 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
   // --- start state ---
   let s = await st(page);
   check('starts in the wake room', s.zone === 1, s.zone);
+  await until(page, () => window.__hum.models().hand, null, 20000);
+  const md = await page.evaluate(() => window.__hum.models());
+  check('hand is in view and every pickup near the player uses its model', md.hand && md.pickups > 0 && md.pickups === md.swapped && !md.fuseShown, md);
   await gameWait(page, 1);
   const cap = await page.evaluate(() => document.getElementById('caption').textContent);
   check('opening voiceover line appears', /ceiling/.test(cap), cap);
@@ -124,6 +127,7 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
   await until(page, () => window.__hum.power().level >= 1, null, 120000);
   s = await st(page);
   check('fuse fitted, power up', s.fitted && (await page.evaluate(() => window.__hum.power().level)) >= 1);
+  check('the fitted fuse shows in the panel', (await page.evaluate(() => window.__hum.models())).fuseShown);
   await until(page, () => window.__hum.state().stair.unlocked, null, 60000);
   s = await st(page);
   check('stair unlocks with power', s.stair.unlocked);
