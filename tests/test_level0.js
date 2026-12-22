@@ -9,7 +9,8 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
 
 (async () => {
   const { browser, page, errors } = await launch();
-  await page.goto('file://' + path.join(root, 'index.html') + '?nointro', { waitUntil: 'load' });
+  await page.setViewportSize({ width: 640, height: 360 }); // software GL: fewer pixels, much faster run
+  await page.goto('http://hum.local/index.html?nointro', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__hum, null, { timeout: 15000 });
   await page.click('#enter');
   await page.waitForTimeout(600);
@@ -38,6 +39,21 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
   check('the wing is sealed (no gap into the void)', lay.leaks === 0, lay.leaks);
   check('all eight zones exist', Object.keys(lay.zones).length === 8, lay.zones);
   check('wing is about 1/7 of the old level (< 4400 m2)', lay.total * 16 < 4400, lay.total * 16);
+
+  // --- furniture models ---
+  await until(page, () => window.__hum.furniture.ready || window.__hum.furniture.failed, null, 40000);
+  const fur = await page.evaluate(() => ({ ready: window.__hum.furniture.ready, groups: window.__hum.furniture.groups.length }));
+  check('furniture models load and replace the stand-ins', fur.ready && fur.groups > 30, fur);
+  // Flood fill on a 0.2 m grid with the player's own width: nothing we placed may wall off an objective.
+  const walk = await page.evaluate(() => {
+    const h = window.__hum, G = 0.2, R = 0.3, free = (x, z) => { for (let a = 0; a < 8; a++) if (h.pointBlocked(x + Math.cos(a * Math.PI / 4) * R, z + Math.sin(a * Math.PI / 4) * R)) return false; return !h.pointBlocked(x, z); };
+    const seen = new Set(), q = [[30, 135]]; seen.add('30,135');
+    while (q.length) { const [i, j] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const k = (i + a) + ',' + (j + b); if (i + a < 0 || j + b < 0 || i + a > 320 || j + b > 300 || seen.has(k)) return; if (free((i + a) * G, (j + b) * G)) { seen.add(k); q.push([i + a, j + b]); } }); }
+    const near = (x, z, r) => { for (const k of seen) { const [i, j] = k.split(',').map(Number); if (Math.hypot(i * G - x, j * G - z) < r) return true; } return false; };
+    const goals = { phone: [12.4, 41, 1.2], panel: [51.8, 42, 1.2], fuse: [53, 6.5, 0.8], pageCubicles: [13.6, 21.4, 0.9], pageBreak: [19.6, 40.6, 0.9], pageFlood: [5.6, 46.5, 0.9], battDark: [31, 7, 0.6], battServer: [49, 35, 0.6], waterBreak: [14, 36, 0.7], waterCorner: [26, 50, 0.7], stairs: [h.stairCell.x0 - 1, h.stairCell.zc, 0.6] };
+    return Object.keys(goals).filter((k) => !near(...goals[k]));
+  });
+  check('phone, panel, fuse, pages, pickups and stairs can all be walked to', walk.length === 0, walk);
 
   // --- start state ---
   let s = await st(page);

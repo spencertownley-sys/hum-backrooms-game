@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Hum</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -248,7 +249,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function addItem(x,z,type,id,y){ ITEMS[Math.floor(x/S)+','+Math.floor(z/S)]={type:type,id:id,fixed:true,x:x,z:z,y:y}; }
   addItem(13.6,21.4,'note',0);    // cubicle farm, on the first desk by the door
   addItem(19.6,40.6,'note',5);    // break room, on the table with the cups
-  addItem(5.6,46.5,'note',8,0.12);// flooded room, on the chair
+  addItem(5.6,46.5,'note',8,0.52);// flooded room, on the chair
   addItem(31,7,'batt');           // cubicle farm
   addItem(49,35,'batt');          // server room
   addItem(14,36,'water');         // break room
@@ -807,8 +808,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var phoneMat=new THREE.MeshStandardMaterial({color:0x7a1c10,emissive:0x000000,roughness:0.5});
   var socketMat=new THREE.MeshBasicMaterial({color:0xff3020,toneMapped:false,fog:false});
   var PHONE={x:12.4,z:41}, PANEL={x:51.8,z:42};
+  var boxProps=new THREE.Group(), boxPB=[]; // stand-ins shown until the furniture models load (and kept if they cannot)
   function buildProps(){
-    var g=new THREE.Group();
+    var main=new THREE.Group(), g=main;
+    function standIn(fn){ var n=PB.length; g=boxProps; fn(); g=main; for(;n<PB.length;n++) boxPB.push(PB[n]); }
     function mat(c,r,e){return new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(0.42),roughness:r===undefined?0.85:r,emissive:e||0});}
     var wood=mat(0x5a4326), wood2=mat(0x6e5434), metal=mat(0x6b6b60,0.5), grey=mat(0x7d7a6a), fabric=mat(0x44443a), dark=mat(0x16150f,0.6),
         sheet=mat(0xcfcab4,0.95), mattressM=mat(0x8a8272,0.95), screenM=mat(0x0c1210,0.4,0x1a2e24), cream=mat(0xb8b49c), cup=mat(0xe0dccb,0.6),
@@ -830,64 +833,175 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     box(mattressM,3.2,0.14,27.2,1.1,0.28,2.1,0.12,true);
     box(sheet,3.1,0.31,28.0,1.0,0.06,1.1,0.12,false,0.05);
     box(cream,3.0,0.34,26.3,0.5,0.14,0.32,0.12,false);
-    box(wood,10.6,0.38,21.4,1.6,0.76,0.7,0,true);
-    box(dark,10.9,0.9,21.4,0.12,0.3,0.12,0,false);
+    standIn(function(){ box(wood,10.6,0.38,21.4,1.6,0.76,0.7,0,true); });
+    standIn(function(){ box(dark,10.9,0.9,21.4,0.12,0.3,0.12,0,false); });
     for(var sh=0;sh<9;sh++){ var zz=21.5+sh*1.4; box(dark,0.45,0.05,zz,0.3,0.1,0.12,0,false); box(dark,0.45,0.05,zz+0.3,0.3,0.1,0.12,0,false); }
     /* HUB: a rolling chair, a mop bucket, an extinguisher */
-    chair(30.5,25.4,2.4,false);
+    standIn(function(){ chair(30.5,25.4,2.4,false); });
     box(grey,38,0.25,31.4,0.4,0.5,0.4,0,true); box(mat(0xa01c10,0.5),46,1.0,24.4,0.18,0.5,0.18,0,false);
     /* CUBICLE FARM (x 12-36, z 4-24): every chair is turned to face the same heap of furniture in the middle */
     var PX=24, PZ=13.5;
     [[13.6,21.4],[14,7.5],[14,11.5],[14,15.5],[34,8],[34,12],[34,16],[34,20],[18,5.7],[24,5.7],[30,5.7],[28.5,21.8],[32,21.8]].forEach(function(d,n){
       var dx=PX-d[0], dz=PZ-d[1], dl=Math.hypot(dx,dz), nx=dx/dl, nz=dz/dl, ry=Math.atan2(nx,nz)+Math.PI/2;
-      box(wood2,d[0],0.74,d[1],1.5,0.05,0.8,Math.abs(nx)>Math.abs(nz)?0:Math.PI/2,true);
-      box(wood,d[0],0.36,d[1],0.5,0.7,0.7,0,false);
+      standIn(function(){
+        box(wood2,d[0],0.74,d[1],1.5,0.05,0.8,Math.abs(nx)>Math.abs(nz)?0:Math.PI/2,true);
+        box(wood,d[0],0.36,d[1],0.5,0.7,0.7,0,false);
+        chair(d[0]+nx*1.05,d[1]+nz*1.05,Math.atan2(nx,nz),n===7);
+      });
+      var face=Math.atan2(nx,nz), sq=Math.round(face/(Math.PI/2))*Math.PI/2;
+      put('desk',d[0],d[1],sq); put('swivel',d[0]+nx*1.05,d[1]+nz*1.05,face,n===7?{rz:1.45,y:-0.1}:{r:0.24});
       box(screenM,d[0],0.98,d[1],0.5,0.36,0.05,Math.atan2(nx,nz),false);
-      chair(d[0]+nx*1.05,d[1]+nz*1.05,Math.atan2(nx,nz),n===7);
     });
     [[19,10,0],[29,10,0],[19,17,0],[29,17,0],[24,22,1.5708]].forEach(function(w){ box(fabric,w[0],0.65,w[1],3.0,1.3,0.08,w[2],true); });
-    for(var k=0;k<34;k++){
+    standIn(function(){ for(var k=0;k<34;k++){
       var a=hash(k,1,60)*6.283, r=hash(k,2,60)*1.75, hh=0.25+(1.9-r)*0.8+hash(k,3,60)*0.35, sz=0.45+hash(k,4,60)*0.8;
       box(k%3===0?wood2:(k%3===1?fabric:metal),PX+Math.cos(a)*r,hh,PZ+Math.sin(a)*r,sz,0.3+hash(k,5,60)*0.6,sz*0.8,hash(k,6,60)*6.283,false,(hash(k,7,60)-0.5)*1.6,(hash(k,8,60)-0.5)*1.6);
-    }
-    PB.push([PX,PZ,2.1,2.1]);
+    } });
+    PB.push([PX,PZ,2.3,2.3]);
     /* BREAK ROOM (x 12-28, z 32-52): the one warm room. A table laid for seven, a freestanding doorframe with nothing behind it, a ring of mugs */
-    box(wood2,20,0.74,38.6,2.6,0.05,1.1,0,true); [[-1.2,-0.45],[1.2,-0.45],[-1.2,0.45],[1.2,0.45]].forEach(function(l){box(wood,20+l[0],0.37,38.6+l[1],0.06,0.74,0.06,0,false);});
+    standIn(function(){ box(wood2,20,0.74,38.6,2.6,0.05,1.1,0,true); [[-1.2,-0.45],[1.2,-0.45],[-1.2,0.45],[1.2,0.45]].forEach(function(l){box(wood,20+l[0],0.37,38.6+l[1],0.06,0.74,0.06,0,false);}); });
     for(var c=0;c<7;c++){ box(cup,18.9+c*0.37,0.82,38.6+(c%2?0.25:-0.25),0.08,0.1,0.08,0,false); }
-    chair(18.6,37.2,0,false); chair(21.4,37.2,0,false); chair(18.6,40,Math.PI,false); chair(21.4,40,Math.PI,true);
+    standIn(function(){ chair(18.6,37.2,0,false); chair(21.4,37.2,0,false); chair(18.6,40,Math.PI,false); chair(21.4,40,Math.PI,true); });
     box(grey,12.7,0.45,46,0.6,0.9,4.4,0,true); box(cream,12.8,1.0,49.3,0.8,2.0,0.8,0,true);
     box(vend,27.4,0.95,36,0.9,1.9,1.1,0,true); box(mat(0x9fc8a8,0.4,0x77a888),26.92,1.35,36,0.04,0.8,0.8,0,false);
-    box(metal,20,0.3,48,0.5,0.6,0.5,0,true);
+    standIn(function(){ box(metal,20,0.3,48,0.5,0.6,0.5,0,true); });
     var dcx=22.4, dcz=46.6;
     box(wood,dcx-0.8,1.05,dcz,0.12,2.1,0.12,0,true); box(wood,dcx+0.8,1.05,dcz,0.12,2.1,0.12,0,true); box(wood,dcx,2.1,dcz,1.72,0.12,0.12,0,false);
     for(var m=0;m<9;m++){ var ma=m/9*6.283; box(cup,dcx+Math.cos(ma)*1.5,0.05,dcz+Math.sin(ma)*1.5,0.08,0.1,0.08,0,false); }
     var ph=new THREE.Mesh(wallGeo,phoneMat); ph.position.set(PHONE.x-0.1,1.4,PHONE.z); ph.scale.set(0.14,0.24,0.18); g.add(ph);
     box(dark,PHONE.x-0.05,1.28,PHONE.z+0.17,0.06,0.06,0.2,0,false);
     /* DARK WING (x 36-56, z 4-24): a row of desk lamps on the floor, all lit and all facing the wall; filing cabinets knocked down across the hall */
-    for(var q=0;q<12;q++){ var lx=38.4+q*1.45; box(metal,lx,0.05,4.7,0.2,0.1,0.2,0,false); box(bulb,lx,0.14,4.82,0.09,0.09,0.09,0,false); }
-    [[47,13.5,1.4,0.6,0.5],[39,10,0.7,1.4,0.2],[50,19,1.3,0.6,2.7],[44,8,1.4,0.6,1.1]].forEach(function(f){ box(metal,f[0],0.3,f[1],f[2],0.6,f[3],f[4],true); });
+    standIn(function(){ for(var q=0;q<12;q++){ var lx=38.4+q*1.45; box(metal,lx,0.05,4.7,0.2,0.1,0.2,0,false); box(bulb,lx,0.14,4.82,0.09,0.09,0.09,0,false); } });
+    standIn(function(){ [[47,13.5,1.4,0.6,0.5],[39,10,0.7,1.4,0.2],[50,19,1.3,0.6,2.7],[44,8,1.4,0.6,1.1]].forEach(function(f){ box(metal,f[0],0.3,f[1],f[2],0.6,f[3],f[4],true); }); });
     box(dark,44,2.9,15,2.4,0.1,0.5,0.4,false);
     /* SERVER ROOM (x 36-52, z 32-52): racks, a roar of fans, and one made bed with the sheets turned back */
     [38.5,41.5,47,50.5].forEach(function(rx,ri){ for(var zr=35;zr<=49;zr+=2){
       box(dark,rx,1.05,zr,0.7,2.1,0.9,0,true);
       if(ri===1||ri===2){ var fx=rx+(ri===1?0.37:-0.37); box(((zr/2+ri)%3<1)?ledR:ledG,fx,1.5,zr-0.25,0.04,0.04,0.04,0,false); box(ledG,fx,1.2,zr+0.2,0.04,0.04,0.04,0,false); }
     }});
-    box(metal,44.5,0.2,49.6,1.7,0.4,2.2,0,true); box(mattressM,44.5,0.5,49.6,1.55,0.22,2.05,0,false);
+    standIn(function(){ box(metal,44.5,0.2,49.6,1.7,0.4,2.2,0,true); box(mattressM,44.5,0.5,49.6,1.55,0.22,2.05,0,false);
     box(sheet,44.35,0.65,50.2,1.5,0.06,1.0,0.08,false,0.04); box(sheet,44.9,0.7,48.5,1.2,0.05,0.5,0.35,false,0,0.1); box(cream,44.5,0.68,50.9,0.55,0.14,0.34,0,false);
-    box(wood,46.3,0.3,50.6,0.4,0.6,0.4,0,true); box(dark,46.3,0.7,50.6,0.1,0.2,0.1,0,false);
+    box(wood,46.3,0.3,50.6,0.4,0.6,0.4,0,true); box(dark,46.3,0.7,50.6,0.1,0.2,0.1,0,false); });
     box(metal,PANEL.x+0.02,1.1,PANEL.z,0.2,1.6,1.3,0,false); box(grey,PANEL.x-0.1,1.1,PANEL.z,0.04,1.4,1.1,0,false);
     var sk=new THREE.Mesh(wallGeo,socketMat); sk.position.set(PANEL.x-0.14,1.35,PANEL.z); sk.scale.set(0.04,0.14,0.34); g.add(sk);
     [-0.35,0.35].forEach(function(o){ box(ledG,PANEL.x-0.14,1.0,PANEL.z+o,0.04,0.3,0.06,0,false); });
     /* FLOODED ROOM (x 0-12, z 36-56): ankle-deep water, one chair standing in the middle of it, an exit sign pointing at a blank wall */
     var water=new THREE.Mesh(new THREE.PlaneGeometry(11.6,19.6),new THREE.MeshStandardMaterial({color:0x14201f,roughness:0.04,metalness:0.55,transparent:true,opacity:0.72}));
     water.rotation.x=-Math.PI/2; water.position.set(6,0.07,46); g.add(water);
-    chair(5.6,46.5,1.2,false); box(dark,5.6,0.1,46.5,0.2,0.2,0.2,0,false);
+    standIn(function(){ chair(5.6,46.5,1.2,false); box(dark,5.6,0.1,46.5,0.2,0.2,0.2,0,false); });
     var ec=mkCanvas(128,48), ex=ec.getContext('2d'); ex.fillStyle='#021a0a'; ex.fillRect(0,0,128,48); ex.fillStyle='#5dff9a'; ex.font='700 32px Arial,sans-serif'; ex.textAlign='center'; ex.textBaseline='middle'; ex.fillText('EXIT',64,26);
     var et=new THREE.CanvasTexture(ec); et.encoding=THREE.sRGBEncoding;
     var esign=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.34),new THREE.MeshBasicMaterial({map:et,toneMapped:false,fog:false})); esign.position.set(6,2.45,55.78); esign.rotation.y=Math.PI; g.add(esign);
-    scene.add(g);
+    scene.add(main); scene.add(boxProps);
   }
+  var MODELS=[]; // furniture placements [name,x,z,ry,opts]; filled by buildProps and stageFurniture, drawn by loadFurniture
+  function put(n,x,z,ry,o){ MODELS.push([n,x,z,ry||0,o||{}]); }
   buildProps();
+
+  /* ---------- furniture models: assets/props/*.glb, made by tools/bake-props.mjs ----------
+     Every model stands on y=0, faces +z and is in metres. Options: y lifts it, rx/rz tip it about its middle, s scales it
+     (number or [x,y,z]), r gives a small square collision box, ghost means no collision. */
+  function stageFurniture(){
+    var P=Math.PI, q;
+    /* WAKE ROOM: somebody's bedroom, half remembered */
+    put('desk',10,20.55,0); put('windsor',10.1,21.45,P-0.3,{r:0.22}); put('lamp',10.4,20.45,0,{y:0.76,ghost:1});
+    put('mirror',11.72,23,-P/2,{rx:-0.07}); put('bedside',2.1,26.4,0.2); put('drawers',7.2,20.42,0); put('fig',0.7,34.9,0.8,{r:0.25});
+    /* HUB: a waiting area. The sofa faces a face */
+    put('chester',30,31.3,P); put('fig',28.5,31.4,0,{r:0.25}); put('tvbench',30,24.35,0); put('face',30,24.3,0,{y:0.55,ghost:1}); put('swivel',34.5,25.5,2.4,{r:0.24});
+    put('plant',56.5,31.3,1,{r:0.25});
+    /* CUBICLE FARM: the heap. A house, thrown into one pile. One chair sits upright on top */
+    function heap(n,x,z,ry,y,rx,rz){ put(n,24+x,13.5+z,ry,{y:y,rx:rx||0,rz:rz||0,ghost:1}); }
+    heap('sofa',-1.0,1.15,-0.5,0,0,0.12); heap('chester',1.05,1.0,0.6,0,-0.15,-0.1); heap('bed',0.1,-0.7,2.7,0.1,-0.5,0.25);
+    heap('bookcase',-1.55,-0.5,-1.3,-0.35,0.95,0.1); heap('tvbench',1.6,-0.6,1.9,0.1,0.2,0.5); heap('table',-0.6,-1.4,0.4,0.15,2.7,0.2);
+    heap('drawers',1.55,0.15,1.2,-0.3,1.3,0.3); heap('nightstand',-1.75,0.6,-1.8,0,0,0.3); heap('armchair',0.1,1.7,0.1,0,-0.9,0.1);
+    heap('cabinet',0.9,-1.35,2.9,-0.3,1.0,0.35); heap('desk',0.15,0.75,0.3,0.75,2.8,0.2); heap('sofa2',-0.35,0.1,2.0,0.8,0.3,0.35);
+    heap('coffee',0.95,0.35,1.0,1.05,0.7,0.5); heap('egg',0.85,-0.5,1.4,0.85,0.4,-0.5); heap('wingback',-0.9,0.75,-0.7,0.75,-0.5,0.4);
+    heap('record',-1.0,-0.75,-2.2,0.8,0.3,-0.4); heap('rocker',0.45,0.6,0.5,1.35,-0.6,0.7); heap('windsor',-0.75,-0.2,2.6,1.45,1.4,0.5);
+    heap('stool',1.25,0.75,0.2,0.85,1.1,0.8); heap('wishbone',0.35,-0.75,-2.4,1.5,2.2,0.4); heap('ladder',-0.95,0.95,-0.5,0.35,-0.75,0.35);
+    heap('clock',0.55,-0.15,0.9,0.35,0.35,-0.95); heap('lamp',-0.5,0.85,0,1.35,0.9,0.6); heap('bedside',-0.45,0.45,1.1,1.35,2.4,0.3);
+    heap('dining',-0.05,0.0,0.45,1.78,0.05,-0.04); heap('mirror',1.75,1.15,0.9,-0.1,-0.45,0.1);
+    /* BREAK ROOM: a table laid for seven, chairs that do not match, one armchair turned into the corner */
+    put('farmtable',20,38.6,0,{s:[1.6,1,1.25]});
+    [['dining',19.05,37.75,0],['wishbone',20,37.75,0.05],['dining',20.95,37.72,-0.08],['windsor',19.05,39.5,P],['dining',20,39.45,P],['wishbone',21.1,39.85,P+0.5],['wingback',17.95,38.6,P/2]]
+      .forEach(function(c){ put(c[0],c[1],c[2],c[3],{r:0.22}); });
+    put('egg',26.9,50.9,P/4); put('record',27.6,41.5,-P/2); put('fig',12.9,33.1,0.4,{r:0.25}); put('coffee',18.2,48,0.3);
+    [44.6,45.8,47].forEach(function(z,k){ put('stool',13.45,z,k,{r:0.18}); });
+    /* DARK WING: twelve lamps bowed to the wall, a stopped clock, a rocking chair watching it */
+    for(q=0;q<12;q++) put('arclamp',38.2+q*1.45,4.72,-P/2,{r:0.15});
+    put('clock',55.65,14,-P/2); put('rocker',53,14.2,P/2,{r:0.28}); put('screen',39.2,16.5,0.6); put('mirror',36.32,12,P/2,{rx:-0.07});
+    put('drawers',47,13.5,0.5,{rx:P/2,y:-0.36}); put('bookcase',39,10,0.2,{rx:-P/2,y:-0.76}); put('drawers',50,19,2.7,{rx:P/2,y:-0.36}); put('cabinet',44,8.6,1.1,{rx:-P/2,y:-0.66});
+    /* SERVER ROOM: the bed from the first night, made, with its lamp on */
+    put('bed',44.5,50.85,P); put('bedside',45.75,51.5,P); put('lamp',45.75,51.5,0,{y:0.55,ghost:1}); put('bedside',43.25,51.5,P);
+    /* FLOODED ROOM: one armchair facing the door, the rest given up */
+    put('wingback',5.6,46.55,P,{r:0.3}); put('table',9.3,51.4,0.7,{rx:P-0.12,y:-0.1}); put('dining',2.6,52.3,2,{rx:1.4,y:-0.12}); put('bookcase',0.45,42,P/2,{rz:0.05}); put('dining',9.8,41,0.6,{rz:-1.45,y:-0.12});
+  }
+  function parseProp(buf){
+    var dv=new DataView(buf), jl=dv.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=28+jl;
+    var T={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}, N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+    function attr(k){ // copies one accessor out of the interleaved buffer
+      var a=j.accessors[k], v=j.bufferViews[a.bufferView], n=N[a.type], C=T[a.componentType], out=new C(a.count*n), st=v.byteStride||n*C.BYTES_PER_ELEMENT;
+      var at=bin+(v.byteOffset||0)+(a.byteOffset||0), B=n*C.BYTES_PER_ELEMENT, u=new Uint8Array(out.buffer), src=new Uint8Array(buf);
+      for(var i=0;i<a.count;i++) for(var b=0;b<B;b++) u[i*B+b]=src[at+i*st+b];
+      return new THREE.BufferAttribute(out,n,!!a.normalized);
+    }
+    var p=j.meshes[0].primitives[0], geo=new THREE.BufferGeometry(), nd=j.nodes.filter(function(n){return 'mesh' in n;})[0], a=j.accessors[p.attributes.POSITION], iv=j.bufferViews[j.images[0].bufferView];
+    geo.setAttribute('position',attr(p.attributes.POSITION)); geo.setAttribute('normal',attr(p.attributes.NORMAL)); geo.setAttribute('uv',attr(p.attributes.TEXCOORD_0)); geo.setIndex(attr(p.indices));
+    var sc=(nd.scale||[1,1,1]), tr=(nd.translation||[0,0,0]), den=a.normalized?32767:1;
+    var base=new THREE.Matrix4().compose(new THREE.Vector3().fromArray(tr),new THREE.Quaternion(),new THREE.Vector3().fromArray(sc));
+    var size=[0,1,2].map(function(k){return (a.max[k]-a.min[k])/den*sc[k];});
+    return new Promise(function(ok,no){
+      var url=URL.createObjectURL(new Blob([new Uint8Array(buf,bin+(iv.byteOffset||0),iv.byteLength)],{type:'image/jpeg'})), im=new Image();
+      im.onload=function(){ URL.revokeObjectURL(url); var t=new THREE.Texture(im); t.flipY=false; t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; t.needsUpdate=true;
+        ok({geo:geo,base:base,size:size,mat:new THREE.MeshStandardMaterial({map:t,color:0xa8a8a8,roughness:0.88,side:THREE.DoubleSide})}); };
+      im.onerror=function(){ no(new Error('prop texture')); }; im.src=url;
+    });
+  }
+  var furniture={ready:false,failed:false,groups:[]};
+  function loadFurniture(){
+    stageFurniture();
+    if(location.protocol==='file:'||!window.fetch){ furniture.failed=true; return; } // browsers block fetch from file://, so the stand-ins stay
+    var names=MODELS.map(function(m){return m[0];}).filter(function(n,k,a){return a.indexOf(n)===k;}), lib={};
+    Promise.all(names.map(function(n){
+      return fetch('assets/props/'+n+'.glb').then(function(r){ if(!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(parseProp).then(function(m){ lib[n]=m; });
+    })).then(function(){ placeFurniture(lib); }).catch(function(e){ furniture.failed=true; if(window.console) console.warn('Furniture models did not load, keeping the simple ones: '+(e&&e.stack||e)); });
+  }
+  function placeFurniture(lib){
+    var byRoom={}, M=new THREE.Matrix4(), T=new THREE.Matrix4(), up=new THREE.Euler(), v=new THREE.Vector3(), shade=[], glows=[], bulbs=[];
+    boxProps.visible=false; boxPB.forEach(function(b){ PB.splice(PB.indexOf(b),1); });
+    MODELS.forEach(function(m){
+      var L=lib[m[0]], o=m[4], s=typeof o.s==='number'?[o.s,o.s,o.s]:(o.s||[1,1,1]), h=L.size[1]*s[1], w=L.size[0]*s[0], d=L.size[2]*s[2], y=o.y||0;
+      up.set(o.rx||0,m[3],o.rz||0,'YXZ');
+      var mx=new THREE.Matrix4().makeTranslation(m[1],y+h/2,m[2]).multiply(M.makeRotationFromEuler(up)).multiply(T.makeTranslation(0,-h/2,0)).multiply(T.makeScale(s[0],s[1],s[2]));
+      /* half extents of the turned box, for collision and the contact shadow */
+      var e=mx.elements, hx=(Math.abs(e[0])*L.size[0]+Math.abs(e[4])*L.size[1]+Math.abs(e[8])*L.size[2])/2, hz=(Math.abs(e[2])*L.size[0]+Math.abs(e[6])*L.size[1]+Math.abs(e[10])*L.size[2])/2;
+      if(!o.ghost) PB.push([m[1],m[2],o.r||hx,o.r||hz]);
+      if(!o.ghost&&zoneAtXZ(m[1],m[2])!==8) shade.push([m[1],m[2],hx,hz]);
+      if(m[0]==='arclamp'){ v.set(-0.375,1.5,0).applyMatrix4(mx); bulbs.push([v.x,v.y,v.z,0.1]); glows.push([v.x,1.15,4.12,1.5,2.2]); }
+      if(m[0]==='lamp'&&zoneAtXZ(m[1],m[2])===5) bulbs.push([m[1],y+0.5,m[2],0.098,1]);
+      var key=zoneAtXZ(m[1],m[2])+'|'+m[0]; (byRoom[key]=byRoom[key]||[]).push(mx.multiply(L.base));
+    });
+    shade.push([24,13.5,2.5,2.5]);
+    Object.keys(byRoom).forEach(function(k){
+      var L=lib[k.split('|')[1]], list=byRoom[k], im=new THREE.InstancedMesh(L.geo,L.mat,list.length), b=[1e9,1e9,-1e9,-1e9];
+      list.forEach(function(mx,n){ im.setMatrixAt(n,mx); var e=mx.elements; b=[Math.min(b[0],e[12]),Math.min(b[1],e[14]),Math.max(b[2],e[12]),Math.max(b[3],e[14])]; });
+      im.frustumCulled=false; scene.add(im); furniture.groups.push({m:im,b:b}); // culled by distance below: r128 culls instances by the first one only
+    });
+    /* soft contact shadows, so nothing floats */
+    var c=mkCanvas(64,64), x=c.getContext('2d'), gr=x.createRadialGradient(32,32,4,32,32,32); gr.addColorStop(0,'rgba(0,0,0,0.8)'); gr.addColorStop(0.55,'rgba(0,0,0,0.5)'); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,64,64);
+    var sm=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}),shade.length);
+    shade.forEach(function(q,n){ sm.setMatrixAt(n,M.makeScale(q[2]*2.7,1,q[3]*2.7).setPosition(q[0],0.012,q[1])); }); sm.frustumCulled=false; scene.add(sm);
+    /* lamp heads that are on: a bulb each, and for the bowed lamps a pool of light on the wall (steady, never flickers) */
+    var bm=new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}), g2=mkCanvas(64,64), y2=g2.getContext('2d'), gg=y2.createRadialGradient(32,26,2,32,32,32);
+    gg.addColorStop(0,'rgba(255,190,100,0.55)'); gg.addColorStop(0.4,'rgba(200,120,45,0.22)'); gg.addColorStop(1,'rgba(0,0,0,0)'); y2.fillStyle=gg; y2.fillRect(0,0,64,64);
+    bulbs.forEach(function(b){ var l=new THREE.Mesh(b[4]?new THREE.CylinderGeometry(b[3],b[3]*1.05,0.17,16,1,true):new THREE.SphereGeometry(b[3],10,8),bm); l.position.set(b[0],b[1],b[2]); scene.add(l); });
+    var gm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(g2),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+    glows.forEach(function(q){ var p=new THREE.Mesh(new THREE.PlaneGeometry(q[3],q[4]),gm); p.position.set(q[0],q[1],q[2]); scene.add(p); });
+    furniture.ready=true; cullFurniture();
+  }
+  function cullFurniture(){ // fog hides everything past about 30 m, so rooms that far away are not drawn at all
+    furniture.groups.forEach(function(f){ var b=f.b, dx=Math.max(b[0]-pos.x,0,pos.x-b[2]), dz=Math.max(b[1]-pos.z,0,pos.z-b[3]); f.m.visible=dx*dx+dz*dz<30*30; });
+  }
+  loadFurniture();
   function updateDoorLamps(){ stair.lamps.forEach(function(m,k){ m.color.setHex(k<notebook.length?0xffb53a:0x2a1c08); }); }
   function updateStair(t,dt){
     var d=Math.hypot(SX0-pos.x,SZC-pos.z);
@@ -1384,7 +1498,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     }
 
     for(var e=events.length-1;e>=0;e--){ if(t>events[e].t0+events[e].dur+2.2) events.splice(e,1); }
-    updateChunks(pos.x,pos.z);
+    updateChunks(pos.x,pos.z); cullFurniture();
     floor.position.set(Math.round(pos.x/4)*4,0,Math.round(pos.z/4)*4);
     ceil.position.set(floor.position.x,H,floor.position.z);
     if(t>nextAssign){assignLamps(pos.x,pos.z,t);nextAssign=t+0.25;}
@@ -1413,7 +1527,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC},
     story:story, interact:interact, zoneAt:zoneAt, zoneAtXZ:zoneAtXZ, LW:LW, LH:LH, wallEast:wallEast, wallNorth:wallNorth, pointBlocked:pointBlocked,
     power:function(){return {on:powerOn,level:powerLevel};}, visited:visited, chalk:chalk, placeChalk:placeChalk, drawMap:drawMap,
-    skipIntro:function(){ intro.done=true; }, intro:intro
+    furniture:furniture, info:function(){return renderer.info.render;}, skipIntro:function(){ intro.done=true; }, intro:intro
   };
   frame();
 })();
