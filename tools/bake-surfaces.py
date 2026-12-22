@@ -88,13 +88,15 @@ def carpet():
             u += v * lean[J, I]
             d = tall[J, I] * np.sqrt(np.clip(1 - (u / 4.3) ** 2 - (v / 5.4) ** 2, 0, 1)); m = d > best
             best = np.where(m, d, best); who = np.where(m, yarn[J, I], who)
+    skip = lambda n: [rng.standard_normal((N, N)) for _ in range(n)]  # draws the first version used; kept so the approved ceiling and stains do not change
+    skip(5)
     ply = np.sin((xx * .9 + yy * 1.5) * 1.35 + who * 40) * .5 + noise(.7) * .5
-    flat = step(fbm(90), -.4, 1.6)  # where feet have crushed it
-    h = best * (3.4 - 1.5 * flat) + ply * .22 * best
+    # nothing larger than a few loops may stand out here, or it shows up again every 1.6 m: wear and dirt are laid on in the game instead
+    h = best * 2.9 + ply * .22 * best
     a = np.where((who < .55)[..., None], rgb('#7d6c33'), np.where((who < .82)[..., None], rgb('#6b5a26'), rgb('#94834a')))
     a = a * (.36 + .80 * best ** .8 + ply * .05)[..., None]
-    a = mix(a, a * np.array([.80, .76, .68]), flat * .5) * (1 + fbm(120, 4) * .035)[..., None]
-    lint = blur((rng.random((N, N)) > .99985).astype(np.float32), 1.1, .7) * 7; a = mix(a, rgb('#b8ad8a'), np.clip(lint, 0, .6))
+    a *= (a.mean((0, 1)) / np.dstack([blur(a[..., c], 14) for c in range(3)])) * np.array([.93, .92, .90])  # take out what is left of the slow variation
+    skip(4); rng.random((N, N))
     save('carpet', a, 80); save('carpet_n', normal(h, .85), 82)
 
 

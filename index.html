@@ -75,6 +75,26 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 #mapov canvas{width:min(78vh,92vw);height:min(78vh,92vw);background:#d9cfa0;border:1px solid #3b371c;box-shadow:0 0 40px rgba(0,0,0,.7);transform:rotate(-1.2deg)}
 #mapov .mono{position:absolute;bottom:18px;color:var(--fg);background:rgba(0,0,0,.55);padding:.3rem .7rem}
 #nbmap{width:100%;max-width:300px;height:auto;background:#d9cfa0;border:1px solid var(--line);display:block;margin:.4rem 0}
+#edit{position:absolute;top:0;right:0;bottom:0;width:320px;overflow-y:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 20px 16px;background:rgba(23,21,10,.97);border-left:1px solid var(--line);z-index:4}
+#edit[hidden],#edit [hidden]{display:none}
+#edit h2{font-family:var(--display);font-weight:800;font-stretch:108%;font-size:1.3rem;line-height:1.1;margin:0}
+#edit h3{font-size:1.05rem;font-weight:600;margin:0}
+#edit p{margin:.35rem 0 .7rem}
+#edit button{min-height:36px;padding:.35rem .65rem;font-size:.88rem}
+#edit button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+#edit .go{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+#edit .bad{color:var(--danger)}
+.edhead{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.edrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.edhelp,#ed-where,#ed-count{color:var(--muted);font-size:.86rem}
+.edsel{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.8rem 0 .5rem;margin:.8rem 0;min-height:8.6rem}
+#ed-warn{background:var(--danger);color:#1c0b05;padding:.5rem .7rem;font-size:.9rem}
+#ed-msg{font-size:.9rem;color:var(--accent)}
+#ed-text{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);font-family:var(--mono);font-size:.75rem}
+#ed-card:empty{display:none}
+.editing .vignette,.editing #grain,.editing #pulse,.editing #fade,.editing #caption,.editing #notecard,.editing #hud,.editing #mapov{display:none}
+.editing #view{touch-action:none}
+@media (max-width:760px){#edit{top:auto;left:0;width:auto;max-height:44%;border-left:0;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}#edit button{min-height:42px}.edsel{min-height:0}.edkeys{display:none}#ed-rooms{flex-wrap:nowrap;overflow-x:auto}#ed-rooms button{flex:none}}
 @media (max-width:560px){#overlay{background:rgba(0,0,0,.4)}.ctl{grid-template-columns:6rem minmax(0,1fr) 2.4rem}}
 </style>
 
@@ -94,7 +114,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       <div class="mono">Hum · Level 0 v2 · The Offices</div>
       <h1>Get the stairwell open</h1>
       <p>You woke up in an office that cannot exist. The only way out is a stairwell at the east end, and its power is cut. Find the fuse, fit it, and walk. Darkness wears your Grip down; steady light and writing in your notebook (N) bring it back. You are not alone. Headphones on.</p>
-      <button id="enter" class="primary" type="button">Enter</button>
+      <div class="row"><button id="enter" class="primary" type="button">Enter</button><button id="ed-open" type="button">Arrange the rooms</button></div>
+      <p id="ed-card" class="mono"></p>
       <p class="keys mono">WASD move · Mouse look · F flashlight · E use / answer · N write · hold M notebook map · C chalk mark · P pause · No running yet</p>
       <ul class="judge">
         <li>Is the first 30 seconds uneasy before anything happens?</li>
@@ -141,6 +162,28 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       </details>
       <p id="status" aria-live="polite"></p>
     </div>
+  </div>
+  <div id="edit" role="region" aria-label="Arrange the rooms" hidden>
+    <div class="edhead"><h2>Arrange the rooms</h2><button id="ed-done" type="button">Done</button></div>
+    <p class="edhelp">Drag furniture to move it. Drag the floor to look around, scroll or pinch to zoom, right-drag or twist two fingers to turn the view.</p>
+    <div id="ed-rooms" class="edrow"></div>
+    <p id="ed-warn" role="alert" hidden></p>
+    <div class="edsel">
+      <h3 id="ed-name">Nothing selected</h3>
+      <p id="ed-where"></p>
+      <div id="ed-tools" class="edrow" hidden>
+        <button id="ed-left" type="button" title="Q">Turn left</button><button id="ed-right" type="button" title="E">Turn right</button>
+        <button id="ed-up" type="button" title="Page Up">Raise</button><button id="ed-down" type="button" title="Page Down">Lower</button>
+        <button id="ed-pile" type="button">Select whole pile</button><button id="ed-back" type="button">Put back</button><button id="ed-del" class="bad" type="button" title="Delete">Remove</button>
+      </div>
+    </div>
+    <p id="ed-msg" aria-live="polite" hidden></p>
+    <div class="edrow"><button id="ed-undo" type="button" title="Ctrl+Z">Undo</button><button id="ed-redo" type="button" title="Ctrl+Shift+Z">Redo</button><button id="ed-walk" class="go" type="button">Walk around here</button></div>
+    <details id="ed-gone" hidden><summary>Removed things</summary><div id="ed-gonelist" class="edrow"></div></details>
+    <p id="ed-count"></p>
+    <div class="edrow"><button id="ed-copy" type="button">Copy changes</button><button id="ed-reset" type="button">Reset everything</button></div>
+    <textarea id="ed-text" rows="4" readonly aria-label="Your layout changes" hidden></textarea>
+    <p class="edhelp edkeys">Shift-click selects several. Arrow keys nudge by 5 cm, with Shift by 50 cm. Green rings mark pickups.</p>
   </div>
   <div id="exit" hidden>
     <div class="card" role="dialog" aria-label="Level exit">
@@ -272,7 +315,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var camera=new THREE.PerspectiveCamera(72,1,0.05,90);
   camera.rotation.order='YXZ';
   scene.add(camera);
-  scene.add(new THREE.AmbientLight(0xffe9a0,0.2));
+  var ambient=new THREE.AmbientLight(0xffe9a0,0.2); scene.add(ambient);
 
   function resize(){
     var w=stage.clientWidth||window.innerWidth, h=stage.clientHeight||window.innerHeight;
@@ -346,8 +389,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.55,0.46,0.32),(1.0-smoothstep(0.0,1.0,up))*(0.25+0.75*g2.r));',
       'diffuseColor.rgb*=1.0-0.42*exp(-up/0.16)-0.38*exp(-(HH-up)/0.20); wet=old*0.5;']},
     carpet:{map:carpetTexture,tile:[1,1],real:1.6,rough:0.95,bump:1.0,uv:'vW.xz',look:[
-      'vec3 g1=texture2D(uGrime,vW.xz/12.7).rgb, g2=texture2D(uGrime,vW.zx/5.3+0.31).rgb; float occ=texture2D(uEdge,vW.xz/LEVEL).r;',
-      'diffuseColor.rgb*=mix(0.72,1.16,g1.r*0.6+g2.r*0.4); wet=max(g1.g,g2.g*0.6);',
+      /* three turns and scales that share no common period, so the blotches do not come round again within the level */
+      'vec2 q=vW.xz; vec3 g1=texture2D(uGrime,q/29.3+0.13).rgb, g2=texture2D(uGrime,vec2(q.x*0.80+q.y*0.60,q.y*0.80-q.x*0.60)/13.1+0.31).rgb, g3=texture2D(uGrime,vec2(q.x*0.39-q.y*0.92,q.y*0.39+q.x*0.92)/5.7).rgb; float occ=texture2D(uEdge,q/LEVEL).r;',
+      'float worn=smoothstep(0.25,0.75,g1.r*0.45+g2.r*0.35+g3.r*0.20);',
+      'diffuseColor.rgb*=mix(vec3(0.74,0.71,0.66),vec3(1.12),worn); wet=max(g1.g*0.9,g2.g*g1.r);',
       'diffuseColor.rgb*=mix(vec3(1.0),vec3(0.40,0.35,0.29),wet*0.9);',
       'diffuseColor.rgb*=1.0-0.62*occ;']},
     ceiling:{map:ceilingTexture,tile:[TILE,TILE],real:TILE*2,rough:0.93,bump:1.0,uv:'vW.xz',look:[
@@ -503,7 +548,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     }
     items.forEach(function(e){
       var it=e[2], m=makeItem(it,e[0],e[1]);
-      group.add(m); rec.items.push({m:m,key:e[0]+','+e[1],it:it});
+      m.visible=!it.gone; group.add(m); rec.items.push({m:m,key:e[0]+','+e[1],it:it});
     });
     scene.add(group); return rec;
   }
@@ -574,15 +619,27 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   /* ---------- flashlight ---------- */
   var flash=new THREE.SpotLight(0xfff2d0,0,24,0.5,0.5,1.2);
   flash.position.set(0.15,-0.1,0); 
-  /* the hand that holds it. Drawn at half size and half distance, so it looks the same but does not poke through walls.
-     The light sits at the lens, in front of the hand, and keeps the beam direction it always had. */
+  /* the hand that holds it: a cut-out picture (tools/bake-hand.py), since it is only ever seen from this one angle. It hangs from the camera,
+     is always drawn on top so it cannot poke through a wall, and has a normal map so the ceiling lamps still shade it.
+     Sizes are in screen heights: HAND.s big, centre at x,y from the middle of the view. The barrel points at the middle of the view, as the beam does. */
+  var HAND={s:0.62,x:0.225,y:-0.318,d:0.3}, handReady=false;
   var hand=new THREE.Group(), beam=new THREE.Group(), handDip=0; hand.visible=false; camera.add(hand); camera.add(beam); beam.add(flash); beam.add(flash.target);
   function updateHand(dt){
-    hand.visible=!!itemLib&&running&&!exited; if(!hand.visible) return;
+    hand.visible=handReady&&running&&!exited; if(!hand.visible) return;
     handDip+=(((writing||mapOpen)?1:0)-handDip)*Math.min(1,dt*(reduceMotion?30:5));
     var a=reduceMotion?0:1, sx=Math.sin(bobPhase*Math.PI*0.5)*0.004*a, sy=Math.abs(Math.cos(bobPhase*Math.PI*0.5))*0.004*a, shake=grip<0.5&&!reduceMotion&&!settings.safe?(0.5-grip)*0.004*Math.sin(gt*23):0;
-    hand.position.set(0.168+sx+shake,-0.158-sy-handDip*0.2,-0.194);
+    var h=2*HAND.d*Math.tan(camera.fov*Math.PI/360);
+    hand.position.set(HAND.x*h+sx+shake,HAND.y*h-sy-handDip*0.2,-HAND.d);
   }
+  function loadHand(){
+    if(location.protocol==='file:') return; // textures cannot be read from file://, so there is no hand there
+    var L=new THREE.TextureLoader(), got=0, tex=['hand','hand_n'].map(function(n){ return L.load('assets/textures/'+n+'.webp',function(){ if(++got<2) return;
+      tex[0].encoding=THREE.sRGBEncoding; var h=2*HAND.d*Math.tan(camera.fov*Math.PI/360)*HAND.s;
+      var m=new THREE.Mesh(new THREE.PlaneGeometry(h,h),new THREE.MeshStandardMaterial({map:tex[0],normalMap:tex[1],color:0x7d7860,roughness:0.85,transparent:true,depthTest:false,depthWrite:false}));
+      m.renderOrder=10; m.frustumCulled=false; hand.add(m); handReady=true;
+    }); });
+  }
+  beam.position.set(-0.094,0.001,-0.36); loadHand(); // puts the light at the lens
   flash.target.position.set(0,0,-1);
   var flashOn=false, battery=1;
   var battMat=new THREE.MeshStandardMaterial({color:0x1a1a14,emissive:0x7dffa0,emissiveIntensity:0.9,roughness:0.6});
@@ -908,7 +965,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     }
     stair.status=new THREE.MeshBasicMaterial({color:0xff3020,toneMapped:false,fog:false});
     var sl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.22,0.22),stair.status); sl.position.set(SX0-0.21,1.8,SZ1-0.5); g.add(sl);
-    scene.add(g);
+    scene.add(g); stair.group=g;
   }
   buildStair();
 
@@ -974,7 +1031,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       var a=hash(k,1,60)*6.283, r=hash(k,2,60)*1.75, hh=0.25+(1.9-r)*0.8+hash(k,3,60)*0.35, sz=0.45+hash(k,4,60)*0.8;
       box(k%3===0?wood2:(k%3===1?fabric:metal),PX+Math.cos(a)*r,hh,PZ+Math.sin(a)*r,sz,0.3+hash(k,5,60)*0.6,sz*0.8,hash(k,6,60)*6.283,false,(hash(k,7,60)-0.5)*1.6,(hash(k,8,60)-0.5)*1.6);
     } });
-    PB.push([PX,PZ,2.3,2.3]);
+    standIn(function(){ PB.push([PX,PZ,2.3,2.3]); });
     /* BREAK ROOM (x 12-28, z 32-52): the one warm room. A table laid for seven, a freestanding doorframe with nothing behind it, a ring of mugs */
     standIn(function(){ box(wood2,20,0.74,38.6,2.6,0.05,1.1,0,true); [[-1.2,-0.45],[1.2,-0.45],[-1.2,0.45],[1.2,0.45]].forEach(function(l){box(wood,20+l[0],0.37,38.6+l[1],0.06,0.74,0.06,0,false);}); });
     standIn(function(){ for(var c=0;c<7;c++){ box(cup,18.9+c*0.37,0.82,38.6+(c%2?0.25:-0.25),0.08,0.1,0.08,0,false); } });
@@ -995,22 +1052,23 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var ph=new THREE.Mesh(wallGeo,phoneMat); ph.position.set(PHONE.x-0.1,1.4,PHONE.z); ph.scale.set(0.14,0.24,0.18); g.add(ph);
     box(dark,PHONE.x-0.05,1.28,PHONE.z+0.17,0.06,0.06,0.2,0,false);
     });
-    put('wallphone',12.165,PHONE.z,Math.PI/2,{y:1.2,ghost:1});
+    put('wallphone',12.165,PHONE.z,Math.PI/2,{y:1.2,ghost:1,lock:'The phone stays here. The story rings it from this wall.'});
     /* DARK WING (x 36-56, z 4-24): a row of desk lamps on the floor, all lit and all facing the wall; filing cabinets knocked down across the hall */
     standIn(function(){ for(var q=0;q<12;q++){ var lx=38.4+q*1.45; box(metal,lx,0.05,4.7,0.2,0.1,0.2,0,false); box(bulb,lx,0.14,4.82,0.09,0.09,0.09,0,false); } });
     standIn(function(){ [[47,13.5,1.4,0.6,0.5],[39,10,0.7,1.4,0.2],[50,19,1.3,0.6,2.7],[44,8,1.4,0.6,1.1]].forEach(function(f){ box(metal,f[0],0.3,f[1],f[2],0.6,f[3],f[4],true); }); });
-    box(dark,44,2.9,15,2.4,0.1,0.5,0.4,false);
+    box(dark,44,2.9,15,2.4,0.1,0.5,0.4,false).name='overhead';
     /* SERVER ROOM (x 36-52, z 32-52): racks, a roar of fans, and one made bed with the sheets turned back */
     [38.5,41.5,47,50.5].forEach(function(rx,ri){ for(var zr=35;zr<=49;zr+=2){
       standIn(function(){ box(dark,rx,1.05,zr,0.7,2.1,0.9,0,true); });
-      put('rack',rx,zr,ri<2?Math.PI/2:-Math.PI/2,{s:[1.2,1,0.8]});
-      if(ri===1||ri===2){ var fx=rx+(ri===1?0.4:-0.4); box(((zr/2+ri)%3<1)?ledR:ledG,fx,1.5,zr-0.25,0.04,0.04,0.04,0,false); box(ledG,fx,1.2,zr+0.2,0.04,0.04,0.04,0,false); }
+      var lit=ri===1||ri===2, red=(zr/2+ri)%3<1, side=ri===1?1:-1;
+      put('rack',rx,zr,ri<2?Math.PI/2:-Math.PI/2,{s:[1.2,1,0.8],leds:lit?[[0.25*side,1.5,red],[-0.2*side,1.2,false]]:0}); // status lights on the two inner rows: x along the front, height, red
+      if(lit) standIn(function(){ var fx=rx+0.4*side; box(red?ledR:ledG,fx,1.5,zr-0.25,0.04,0.04,0.04,0,false); box(ledG,fx,1.2,zr+0.2,0.04,0.04,0.04,0,false); });
     }});
     standIn(function(){ box(metal,44.5,0.2,49.6,1.7,0.4,2.2,0,true); box(mattressM,44.5,0.5,49.6,1.55,0.22,2.05,0,false);
     box(sheet,44.35,0.65,50.2,1.5,0.06,1.0,0.08,false,0.04); box(sheet,44.9,0.7,48.5,1.2,0.05,0.5,0.35,false,0,0.1); box(cream,44.5,0.68,50.9,0.55,0.14,0.34,0,false);
     box(wood,46.3,0.3,50.6,0.4,0.6,0.4,0,true); box(dark,46.3,0.7,50.6,0.1,0.2,0.1,0,false); });
     standIn(function(){ box(metal,PANEL.x+0.02,1.1,PANEL.z,0.2,1.6,1.3,0,false); box(grey,PANEL.x-0.1,1.1,PANEL.z,0.04,1.4,1.1,0,false); });
-    put('breaker',51.564,41.92,-Math.PI/2,{y:0.9,ghost:1});
+    put('breaker',51.564,41.92,-Math.PI/2,{y:0.9,ghost:1,lock:'The breaker panel stays here. The fuse is fitted at this spot.'});
     var sk=socketMesh=new THREE.Mesh(wallGeo,socketMat); sk.position.set(PANEL.x-0.14,1.35,PANEL.z); sk.scale.set(0.04,0.14,0.34); g.add(sk);
     standIn(function(){ [-0.35,0.35].forEach(function(o){ box(ledG,PANEL.x-0.14,1.0,PANEL.z+o,0.04,0.3,0.06,0,false); }); });
     /* FLOODED ROOM (x 0-12, z 36-56): ankle-deep water, one chair standing in the middle of it, an exit sign pointing at a blank wall */
@@ -1023,7 +1081,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     scene.add(main); scene.add(boxProps);
   }
   var MODELS=[]; // furniture placements [name,x,z,ry,opts]; filled by buildProps and stageFurniture, drawn by loadFurniture
-  function put(n,x,z,ry,o){ MODELS.push([n,x,z,ry||0,o||{}]); }
+  function put(n,x,z,ry,o){ var m=[n,x,z,ry||0,o||{}]; m.ry0=m[3]; MODELS.push(m); }
   buildProps();
 
   /* ---------- furniture models: assets/props/*.glb, made by tools/bake-props.mjs ----------
@@ -1039,7 +1097,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     put('plant',56.5,31.3,1,{r:0.25});
     [17.3,17.84,18.38].forEach(function(z){ put('filecab',12.53,z,P/2); });
     /* CUBICLE FARM: the heap. A house, thrown into one pile. One chair sits upright on top */
-    function heap(n,x,z,ry,y,rx,rz){ put(n,24+x,13.5+z,ry,{y:y,rx:rx||0,rz:rz||0,ghost:1}); }
+    function heap(n,x,z,ry,y,rx,rz){ put(n,24+x,13.5+z,ry,{y:y,rx:rx||0,rz:rz||0,ghost:1,heap:1}); }
     heap('sofa',-1.0,1.15,-0.5,0,0,0.12); heap('chester',1.05,1.0,0.6,0,-0.15,-0.1); heap('bed',0.1,-0.7,2.7,0.1,-0.5,0.25);
     heap('bookcase',-1.55,-0.5,-1.3,-0.35,0.95,0.1); heap('tvbench',1.6,-0.6,1.9,0.1,0.2,0.5); heap('table',-0.6,-1.4,0.4,0.15,2.7,0.2);
     heap('drawers',1.55,0.15,1.2,-0.3,1.3,0.3); heap('nightstand',-1.75,0.6,-1.8,0,0,0.3); heap('armchair',0.1,1.7,0.1,0,-0.9,0.1);
@@ -1062,9 +1120,40 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     put('clock',55.65,14,-P/2); put('rocker',53,14.2,P/2,{r:0.28}); put('screen',39.2,16.5,0.6); put('mirror',36.32,12,P/2,{rx:-0.07});
     put('filecab',47,13.5,0.5,{rx:-P/2,y:-0.24}); put('bookcase',39,10,0.2,{rx:-P/2,y:-0.76}); put('filecab',50,19,2.7,{rx:-P/2,y:-0.24}); put('cabinet',44,8.6,1.1,{rx:-P/2,y:-0.66});
     /* SERVER ROOM: the bed from the first night, made, with its lamp on */
-    put('bed',44.5,50.85,P); put('bedside',45.75,51.5,P); put('lamp',45.75,51.5,0,{y:0.55,ghost:1}); put('bedside',43.25,51.5,P);
+    put('bed',44.5,50.85,P); put('bedside',45.75,51.5,P); put('lamp',45.75,51.5,0,{y:0.55,ghost:1,lit:1}); put('bedside',43.25,51.5,P);
     /* FLOODED ROOM: one armchair facing the door, the rest given up */
     put('wingback',5.6,46.55,P,{r:0.3}); put('table',9.3,51.4,0.7,{rx:P-0.12,y:-0.1}); put('dining',2.6,52.3,2,{rx:1.4,y:-0.12}); put('bookcase',0.45,42,P/2,{rz:0.05}); put('dining',9.8,41,0.6,{rz:-1.45,y:-0.12});
+  }
+  /* ---------- the layout: placements that can be edited ----------
+     Every model and pickup gets an entry with a stable id (its name and where the code first put it). Edits are kept as {id:[x,z,turn,height]},
+     or {id:0} for a removed one. LAYOUT holds edits that are now permanent: paste what the editor's Copy button gives you between the braces.
+     Edits made in this browser are kept in localStorage and go on top. */
+  var LAYOUT={};
+  var STORE='hum.layout.level0', entries=[], entryById={};
+  function round3(v){ return Math.round(v*1000)/1000; }
+  function initLayout(){
+    function add(e){ var k=e.id, n=1; while(entryById[e.id]) e.id=k+'#'+(++n); entryById[e.id]=e; entries.push(e); }
+    MODELS.forEach(function(m){ add({id:m[0]+'@'+round3(m[1])+','+round3(m[2]),n:m[0],m:m,o:m[4],x:m[1],z:m[2],ry:m[3],y:m[4].y||0,gone:false}); });
+    Object.keys(ITEMS).forEach(function(k){ var it=ITEMS[k]; add({id:it.type+'@'+it.x+','+it.z,n:it.type,it:it,key:k,o:{},x:it.x,z:it.z,ry:0,y:it.y||0,gone:false}); });
+    applyEdits(LAYOUT);
+    entries.forEach(function(e){ e.d={x:e.x,z:e.z,ry:e.ry,y:e.y,gone:e.gone}; });
+    try{ applyEdits(JSON.parse(localStorage.getItem(STORE)||'{}')); }catch(err){}
+  }
+  function applyEdits(ed){
+    Object.keys(ed||{}).forEach(function(id){
+      var e=entryById[id], v=ed[id]; if(!e||e.o.lock) return;
+      if(v===0){ if(e.n!=='fuse') e.gone=true; }
+      else if(Array.isArray(v)&&v.length===4&&v.every(isFinite)&&zoneAtXZ(v[0],v[1])){ e.x=v[0]; e.z=v[1]; e.ry=v[2]; e.y=v[3]; e.gone=false; }
+      writeEntry(e);
+    });
+  }
+  function writeEntry(e){ // puts the entry's place back into the tables the game reads
+    if(e.m){ e.m[1]=e.x; e.m[2]=e.z; e.m[3]=e.ry; e.o.y=e.y; e.m.gone=e.gone; return; }
+    e.it.x=e.x; e.it.z=e.z; e.it.y=e.y; e.it.gone=e.gone;
+    chunks.forEach(function(rec){ rec.items.forEach(function(b){
+      if(b.it!==e.it) return;
+      var q=b.key.split(','); rec.group.remove(b.m); b.m=makeItem(b.it,+q[0],+q[1]); b.m.visible=!e.gone&&!picked.has(b.key); rec.group.add(b.m);
+    }); });
   }
   function readGlb(buf){
     var dv=new DataView(buf), jl=dv.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=28+jl, src=new Uint8Array(buf);
@@ -1095,59 +1184,89 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
   var furniture={ready:false,failed:false,groups:[]};
   function loadFurniture(){
-    stageFurniture();
+    stageFurniture(); initLayout();
     if(location.protocol==='file:'||!window.fetch){ furniture.failed=true; return; } // browsers block fetch from file://, so the stand-ins stay
-    var names=['hand','cell','bottle','fuse'].concat(MODELS.map(function(m){return m[0];})).filter(function(n,k,a){return a.indexOf(n)===k;}), lib={};
+    var names=['cell','bottle','fuse'].concat(MODELS.map(function(m){return m[0];})).filter(function(n,k,a){return a.indexOf(n)===k;}), lib={};
     Promise.all(names.map(function(n){
       return fetch('assets/props/'+n+'.glb').then(function(r){ if(!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(parseProp).then(function(m){ lib[n]=m; });
     })).then(function(){ placeFurniture(lib); }).catch(function(e){ furniture.failed=true; if(window.console) console.warn('Furniture models did not load, keeping the simple ones: '+(e&&e.stack||e)); });
   }
-  function placeFurniture(lib){
-    var byRoom={}, M=new THREE.Matrix4(), T=new THREE.Matrix4(), up=new THREE.Euler(), v=new THREE.Vector3(), shade=[], glows=[], bulbs=[];
-    boxProps.visible=false; boxPB.forEach(function(b){ PB.splice(PB.indexOf(b),1); });
-    MODELS.forEach(function(m){
-      var L=lib[m[0]], o=m[4], s=typeof o.s==='number'?[o.s,o.s,o.s]:(o.s||[1,1,1]), h=L.size[1]*s[1], w=L.size[0]*s[0], d=L.size[2]*s[2], y=o.y||0;
-      up.set(o.rx||0,m[3],o.rz||0,'YXZ');
-      var mx=new THREE.Matrix4().makeTranslation(m[1],y+h/2,m[2]).multiply(M.makeRotationFromEuler(up)).multiply(T.makeTranslation(0,-h/2,0)).multiply(T.makeScale(s[0],s[1],s[2]));
-      /* half extents of the turned box, for collision and the contact shadow */
-      var e=mx.elements, hx=(Math.abs(e[0])*L.size[0]+Math.abs(e[4])*L.size[1]+Math.abs(e[8])*L.size[2])/2, hz=(Math.abs(e[2])*L.size[0]+Math.abs(e[6])*L.size[1]+Math.abs(e[10])*L.size[2])/2;
-      if(!o.ghost) PB.push([m[1],m[2],o.c?o.c[0]:(o.r||hx),o.c?o.c[1]:(o.r||hz)]);
-      if(!o.ghost&&zoneAtXZ(m[1],m[2])!==8) shade.push([m[1],m[2],hx,hz]);
-      if(m[0]==='arclamp'){ v.set(-0.375,1.5,0).applyMatrix4(mx); bulbs.push([v.x,v.y,v.z,0.1]); glows.push([v.x,1.15,4.12,1.5,2.2]); }
-      if(m[0]==='lamp'&&zoneAtXZ(m[1],m[2])===5) bulbs.push([m[1],y+0.5,m[2],0.098,1]);
-      var key=zoneAtXZ(m[1],m[2])+'|'+m[0]; (byRoom[key]=byRoom[key]||[]).push(mx.multiply(L.base));
+  function modelMatrix(L,x,y,z,ry,o){
+    var s=typeof o.s==='number'?[o.s,o.s,o.s]:(o.s||[1,1,1]), h=L.size[1]*s[1], T=new THREE.Matrix4();
+    return new THREE.Matrix4().makeTranslation(x,y+h/2,z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx||0,ry,o.rz||0,'YXZ')))
+      .multiply(T.makeTranslation(0,-h/2,0)).multiply(T.makeScale(s[0],s[1],s[2]));
+  }
+  function halfExtents(L,mx){ var e=mx.elements; return [(Math.abs(e[0])*L.size[0]+Math.abs(e[4])*L.size[1]+Math.abs(e[8])*L.size[2])/2,(Math.abs(e[2])*L.size[0]+Math.abs(e[6])*L.size[1]+Math.abs(e[10])*L.size[2])/2]; }
+  /* One collision box for the whole pile of furniture, from the pieces still in it. Untouched it is exactly 4.6 m square around (24,13.5).
+     Pieces dragged clear of the pile come back in out[] and collide on their own. */
+  var heap0=null;
+  function heapBox(lib){
+    function box(list){ var b=[1e9,1e9,-1e9,-1e9]; list.forEach(function(p){ b=[Math.min(b[0],p.x-p.h[0]),Math.min(b[1],p.z-p.h[1]),Math.max(b[2],p.x+p.h[0]),Math.max(b[3],p.z+p.h[1])]; }); return b; }
+    function mid(v){ v=v.slice().sort(function(a,c){return a-c;}); return v[v.length>>1]; }
+    var all=entries.filter(function(e){ return e.o.heap; });
+    if(!heap0) heap0=box(all.map(function(e){ return {x:e.d.x,z:e.d.z,h:halfExtents(lib[e.n],modelMatrix(lib[e.n],e.d.x,e.d.y,e.d.z,e.d.ry,e.o))}; }));
+    var now=all.filter(function(e){return !e.gone;}).map(function(e){ return {e:e,x:e.x,z:e.z,h:halfExtents(lib[e.n],modelMatrix(lib[e.n],e.x,e.y,e.z,e.ry,e.o))}; });
+    if(!now.length) return {box:null,out:[]};
+    var mxx=mid(now.map(function(p){return p.x;})), mz=mid(now.map(function(p){return p.z;})), b=box(now.filter(function(p){ p.in=Math.hypot(p.x-mxx,p.z-mz)<2.6; return p.in; }));
+    var w0=heap0[2]-heap0[0], d0=heap0[3]-heap0[1], inn=b[0]<1e8;
+    return {box:inn?[24+((b[0]+b[2])-(heap0[0]+heap0[2]))/2,13.5+((b[1]+b[3])-(heap0[1]+heap0[3]))/2,2.3*((b[2]-b[0])/w0),2.3*((b[3]-b[1])/d0)]:null, out:now.filter(function(p){return !p.in;})};
+  }
+  var layoutRoot=new THREE.Group(), layoutPB=[], fx=null; scene.add(layoutRoot);
+  function radial(cy,stops){ var c=mkCanvas(64,64), x=c.getContext('2d'), g=x.createRadialGradient(32,cy,cy===32?4:2,32,32,32); stops.forEach(function(q){ g.addColorStop(q[0],q[1]); }); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); }
+  function makeFx(){ // materials and shapes shared by every rebuild
+    fx={plane:new THREE.PlaneGeometry(1,1), ground:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2), ball:new THREE.SphereGeometry(0.1,10,8), shadeG:new THREE.CylinderGeometry(0.098,0.103,0.17,16,1,true),
+      shadow:new THREE.MeshBasicMaterial({map:radial(32,[[0,'rgba(0,0,0,0.8)'],[0.55,'rgba(0,0,0,0.5)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false}),
+      bulb:new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}),
+      glow:new THREE.MeshBasicMaterial({map:radial(26,[[0,'rgba(255,190,100,0.55)'],[0.4,'rgba(200,120,45,0.22)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),
+      crt:new THREE.MeshBasicMaterial({color:0x16301f,transparent:true,opacity:0.75,toneMapped:false}),
+      vend:new THREE.MeshBasicMaterial({color:0x3a5a48,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),
+      ledG:new THREE.MeshBasicMaterial({color:0x40ff80,toneMapped:false}), ledR:new THREE.MeshBasicMaterial({color:0xff4a30,toneMapped:false})};
+  }
+  function layoutFurniture(){ // draws every placement and rebuilds its shadows, lights and collision; runs again whenever the editor changes something
+    var lib=furniture.lib, byRoom={}, v=new THREE.Vector3(), M=new THREE.Matrix4(), shade=[];
+    if(!fx) makeFx();
+    layoutRoot.children.slice().forEach(function(m){ layoutRoot.remove(m); if(m.isInstancedMesh) m.dispose(); });
+    layoutPB.forEach(function(b){ PB.splice(PB.indexOf(b),1); }); layoutPB=[]; furniture.groups=[];
+    function solid(b){ PB.push(b); layoutPB.push(b); }
+    function part(geo,mat,x,y,z,ry,sx,sy,sz){ var p=new THREE.Mesh(geo,mat); p.position.set(x,y,z); p.rotation.y=ry||0; p.scale.set(sx||1,sy||1,sz||1); layoutRoot.add(p); }
+    function on(m,lx,lz){ return [m[1]+lx*Math.cos(m[3])+lz*Math.sin(m[3]),m[2]-lx*Math.sin(m[3])+lz*Math.cos(m[3])]; } // a spot on the model, turned with it
+    MODELS.forEach(function(m,n){
+      if(m.gone) return;
+      var L=lib[m[0]], o=m[4], y=o.y||0, mx=modelMatrix(L,m[1],y,m[2],m[3],o), h=halfExtents(L,mx), zone=zoneAtXZ(m[1],m[2]), q;
+      if(!o.ghost) solid([m[1],m[2],o.c?halfTurned(o.c,m,0):(o.r||h[0]),o.c?halfTurned(o.c,m,1):(o.r||h[1])]);
+      if(!o.ghost&&zone!==8) shade.push([m[1],m[2],h[0],h[1]]);
+      if(m[0]==='arclamp'){ v.set(-0.375,1.5,0).applyMatrix4(mx); part(fx.ball,fx.bulb,v.x,v.y,v.z); if(zone===4&&v.z<5) part(fx.plane,fx.glow,v.x,1.15,4.12,0,1.5,2.2); } // a pool of light on the wall it bows to (steady, never flickers)
+      if(o.lit) part(fx.shadeG,fx.bulb,m[1],y+0.5,m[2]);
+      if(m[0]==='crt'&&hash(n,3,71)<0.4){ q=on(m,-0.009,0.076); part(fx.plane,fx.crt,q[0],y+0.255,q[1],m[3],0.247,0.23); } // a dim screen here and there
+      if(m[0]==='vending'){ q=on(m,-0.07,0.395); part(fx.plane,fx.vend,q[0],y+1.15,q[1],m[3],0.66,1.08); } // the light behind the glass
+      if(o.leds) o.leds.forEach(function(d){ q=on(m,d[0],0.4); part(wallGeo,d[2]?fx.ledR:fx.ledG,q[0],y+d[1],q[1],m[3],0.04,0.04,0.04); });
+      var key=zone+'|'+m[0]; (byRoom[key]=byRoom[key]||[]).push(mx.multiply(L.base));
     });
-    shade.push([24,13.5,2.5,2.5]);
+    var hp=heapBox(lib);
+    if(hp.box){ solid(hp.box); shade.push([hp.box[0],hp.box[1],hp.box[2]*2.5/2.3,hp.box[3]*2.5/2.3]); }
+    hp.out.forEach(function(p){ solid([p.x,p.z,p.h[0],p.h[1]]); shade.push([p.x,p.z,p.h[0],p.h[1]]); });
     Object.keys(byRoom).forEach(function(k){
       var L=lib[k.split('|')[1]], list=byRoom[k], im=new THREE.InstancedMesh(L.geo,L.mat,list.length), b=[1e9,1e9,-1e9,-1e9];
       list.forEach(function(mx,n){ im.setMatrixAt(n,mx); var e=mx.elements; b=[Math.min(b[0],e[12]),Math.min(b[1],e[14]),Math.max(b[2],e[12]),Math.max(b[3],e[14])]; });
-      im.frustumCulled=false; scene.add(im); furniture.groups.push({m:im,b:b}); // culled by distance below: r128 culls instances by the first one only
+      im.frustumCulled=false; layoutRoot.add(im); furniture.groups.push({m:im,b:b}); // culled by distance below: r128 culls instances by the first one only
     });
-    /* soft contact shadows, so nothing floats */
-    var c=mkCanvas(64,64), x=c.getContext('2d'), gr=x.createRadialGradient(32,32,4,32,32,32); gr.addColorStop(0,'rgba(0,0,0,0.8)'); gr.addColorStop(0.55,'rgba(0,0,0,0.5)'); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,64,64);
-    var sm=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}),shade.length);
-    shade.forEach(function(q,n){ sm.setMatrixAt(n,M.makeScale(q[2]*2.7,1,q[3]*2.7).setPosition(q[0],0.012,q[1])); }); sm.frustumCulled=false; scene.add(sm);
-    /* lamp heads that are on: a bulb each, and for the bowed lamps a pool of light on the wall (steady, never flickers) */
-    var bm=new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}), g2=mkCanvas(64,64), y2=g2.getContext('2d'), gg=y2.createRadialGradient(32,26,2,32,32,32);
-    gg.addColorStop(0,'rgba(255,190,100,0.55)'); gg.addColorStop(0.4,'rgba(200,120,45,0.22)'); gg.addColorStop(1,'rgba(0,0,0,0)'); y2.fillStyle=gg; y2.fillRect(0,0,64,64);
-    bulbs.forEach(function(b){ var l=new THREE.Mesh(b[4]?new THREE.CylinderGeometry(b[3],b[3]*1.05,0.17,16,1,true):new THREE.SphereGeometry(b[3],10,8),bm); l.position.set(b[0],b[1],b[2]); scene.add(l); });
-    var gm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(g2),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
-    glows.forEach(function(q){ var p=new THREE.Mesh(new THREE.PlaneGeometry(q[3],q[4]),gm); p.position.set(q[0],q[1],q[2]); scene.add(p); });
-    /* a dim screen here and there, and the light behind the vending glass (steady) */
-    var scr=new THREE.MeshBasicMaterial({color:0x16301f,transparent:true,opacity:0.75,toneMapped:false}), vg=new THREE.MeshBasicMaterial({color:0x3a5a48,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-    var CRT=[-0.009,0.255,0.076,0.247,0.23], VEND=[-0.07,1.15,0.395,0.66,1.08]; // where the glass is on each model: x, y, z, width, height
-    function pane(mat,x,z,ry,lx,y,lz,w,h){ var p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); p.position.set(x+lx*Math.cos(ry)+lz*Math.sin(ry),y,z-lx*Math.sin(ry)+lz*Math.cos(ry)); p.rotation.y=ry; scene.add(p); }
-    MODELS.forEach(function(m,n){
-      if(m[0]==='crt'&&hash(n,3,71)<0.4) pane(scr,m[1],m[2],m[3],CRT[0],0.76+CRT[1],CRT[2],CRT[3],CRT[4]);
-      if(m[0]==='vending') pane(vg,m[1],m[2],m[3],VEND[0],VEND[1],VEND[2],VEND[3],VEND[4]);
-    });
-    /* pickups, the phone, the fuse socket and the hand */
+    if(shade.length){ // soft contact shadows, so nothing floats
+      var sm=new THREE.InstancedMesh(fx.ground,fx.shadow,shade.length);
+      shade.forEach(function(q,n){ sm.setMatrixAt(n,M.makeScale(q[2]*2.7,1,q[3]*2.7).setPosition(q[0],0.012,q[1])); }); sm.frustumCulled=false; layoutRoot.add(sm);
+    }
+  }
+  function halfTurned(c,m,k){ // a hand-set collision box is given for the direction the model was first placed in
+    var t=m[3]-m.ry0, a=Math.abs(Math.cos(t)), b=Math.abs(Math.sin(t)); return k?c[0]*b+c[1]*a:c[0]*a+c[1]*b;
+  }
+  function placeFurniture(lib){
+    boxProps.visible=false; boxPB.forEach(function(b){ PB.splice(PB.indexOf(b),1); });
+    furniture.lib=lib; layoutFurniture();
+    /* pickups, the phone, and the fuse socket */
     Object.keys(ITEM_MODEL).forEach(function(t){ var k=ITEM_MODEL[t], L=lib[k[0]]; L.glow=L.mat.clone(); L.glow.emissive.setHex(k[1]); L.glow.emissiveMap=L.mat.map; L.glow.emissiveIntensity=k[2]; });
     itemLib=lib; chunks.forEach(function(rec){ rec.items.forEach(function(b){ dressItem(b.m); }); });
     phoneModelMat=lib.wallphone.mat;
     socketMesh.position.set(51.705,1.38,42); socketMesh.scale.set(0.02,0.05,0.05);
     fittedFuse=propMesh(lib.fuse,lib.fuse.glow); fittedFuse.matrix.premultiply(new THREE.Matrix4().makeRotationY(Math.PI/2)).premultiply(new THREE.Matrix4().makeTranslation(51.66,1.35,42)); fittedFuse.visible=story.fitted; scene.add(fittedFuse);
-    var hm=propMesh(lib.hand); hm.matrix.premultiply(new THREE.Matrix4().makeRotationY(Math.PI)).premultiply(new THREE.Matrix4().makeScale(0.5,0.5,0.5)); hm.frustumCulled=false; hand.add(hm); beam.position.set(-0.02,-0.01,-0.36);
     furniture.ready=true; cullFurniture();
   }
   function cullFurniture(){ // fog hides everything past about 30 m, so rooms that far away are not drawn at all
@@ -1655,11 +1774,290 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   gx.putImageData(grainFrames[0],0,0);
   var grainIdx=0, nextGrain=0;
 
+  /* ---------- layout editor: look down into the level and move, turn or remove things ----------
+     Opened from the start / pause card (or ?edit). The game is paused while it is open. Uses its own camera and only redraws when something changed. */
+  var edit=(function(){
+    var NAMES={sofa:'Sofa',sofa2:'Mustard sofa',chester:'Chesterfield sofa',windsor:'Windsor chair',armchair:'Armchair',coffee:'Coffee table',arclamp:'Bowed floor lamp',lamp:'Table lamp',fig:'Fig tree',ladder:'Ladder',nightstand:'Nightstand',table:'Small table',
+      desk:'Desk',stool:'Stool',wingback:'Wingback chair',rocker:'Rocking chair',swivel:'Swivel chair',farmtable:'Long table',dining:'Dining chair',bed:'Bed',bedside:'Bedside table',drawers:'Chest of drawers',bookcase:'Bookcase',cabinet:'Tall cabinet',tvbench:'TV bench',
+      screen:'Folding screen',face:'Face sculpture',plant:'Potted plant',clock:'Grandfather clock',record:'Record player',egg:'Egg chair',wishbone:'Wishbone chair',mirror:'Standing mirror',crt:'Old monitor',partition:'Cubicle partition',filecab:'Filing cabinet',
+      wallphone:'Wall phone',vending:'Vending machine',breaker:'Breaker panel',mug:'Mug',fridge:'Fridge',shoes:'Pair of shoes',mop:'Mop and bucket',mannequin:'Mannequin',rack:'Server rack',counter:'Kitchen counter',door:'Freestanding door',mattress:'Mattress',
+      note:'Notebook page',batt:'Battery cell',water:'Almond water',fuse:'The fuse'};
+    var ROOM={1:'wake room',2:'cubicles',3:'break room',4:'dark wing',5:'server room',6:'stairwell',7:'hall',8:'flooded room'};
+    var VIEWS=[['Whole level',32,31,78],['Wake room',6,28,24],['Cubicles',24,14,30],['Break room',20,42,27],['Dark wing',46,14,28],['Server room',44,42,27],['Flooded room',6,46,27],['Hall',36,28,34]];
+    var SMALL={crt:1,lamp:1,mug:1,face:1,note:1,batt:1,water:1,fuse:1}, TOPS={desk:1,farmtable:1,tvbench:1,bedside:1,coffee:1,drawers:1,nightstand:1,table:1,filecab:1,stool:1};
+    var $=function(id){return document.getElementById(id);}, panel=$('edit');
+    var cam=new THREE.PerspectiveCamera(42,1,0.5,220), view={x:32,z:30,d:66,yaw:0,tilt:1.02}, ray=new THREE.Raycaster(), ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+    var over=new THREE.Group(), marks=new THREE.Group(); over.visible=marks.visible=false; scene.add(over); scene.add(marks);
+    var tint=new THREE.MeshBasicMaterial({color:0xffd83a,transparent:true,opacity:0.42,toneMapped:false,fog:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide}),
+        soft=tint.clone(), line=new THREE.LineBasicMaterial({color:0xffe45c,toneMapped:false,fog:false,depthTest:false,transparent:true}), cubeEdges=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),
+        ringG=new THREE.RingGeometry(0.34,0.44,28).rotateX(-Math.PI/2), ringOk=new THREE.MeshBasicMaterial({color:0x7dffa0,toneMapped:false,fog:false,transparent:true,opacity:0.9}), ringBad=new THREE.MeshBasicMaterial({color:0xff5a3a,toneMapped:false,fog:false});
+    soft.opacity=0.2;
+    var mask=new THREE.Group(), dark=new THREE.MeshBasicMaterial({color:0x010100,toneMapped:false,fog:false}); mask.visible=false; scene.add(mask); // everything that is not a room is black
+    function cover(x0,z0,x1,z1){ var m=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),dark); m.position.set((x0+x1)/2,0.03,(z0+z1)/2); m.scale.set(x1-x0,1,z1-z0); mask.add(m); }
+    cover(-300,-300,364,0); cover(-300,LH*S,364,360); cover(-300,0,0,LH*S); cover(LW*S,0,364,LH*S);
+    for(var mi=0;mi<LW;mi++) for(var mj=0;mj<LH;mj++) if(!zoneAt(mi,mj)) cover(mi*S,mj*S,(mi+1)*S,(mj+1)*S);
+    var on=false, dirty=1, sel=[], hover=null, undo=[], redo=[], op=null, ptr={}, grab=null, blocked=[], needLayout=false, ready=false, keep=null, note='';
+
+    /* ---- things: size, picking ---- */
+    function lib(e){ return furniture.lib[e.m?e.n:(ITEM_MODEL[e.n]||[])[0]]; }
+    function matrixOf(e){ return e.m?modelMatrix(lib(e),e.x,e.y,e.z,e.ry,e.o):new THREE.Matrix4().makeTranslation(e.x,e.y||0.02,e.z); }
+    function sizeOf(e){ if(e.m) return lib(e).size; if(e.n==='note') return [0.32,0.04,0.32]; var q=ITEM_MODEL[e.n], z=lib(e).size; return [Math.max(z[0],0.12)*q[3],z[1]*q[3],Math.max(z[2],0.12)*q[3]]; }
+    function gone(e){ return e.gone||(e.it&&picked.has(e.key)); }
+    function pickMesh(L){ // the models store positions as whole numbers, which r128 cannot raycast, so keep a plain copy for picking
+      if(L.pick) return L.pick;
+      var a=L.geo.attributes.position, f=new Float32Array(a.count*3), k=a.normalized?1/32767:1, g=new THREE.BufferGeometry();
+      for(var i=0;i<a.count;i++){ f[i*3]=a.getX(i)*k; f[i*3+1]=a.getY(i)*k; f[i*3+2]=a.getZ(i)*k; }
+      g.setAttribute('position',new THREE.BufferAttribute(f,3)); g.setIndex(L.geo.index); g.computeBoundingSphere();
+      L.pick=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide})); L.pick.matrixAutoUpdate=false; return L.pick;
+    }
+    function boxHit(e,pad){ // distance to the entry's turned box, or null
+      var mx=matrixOf(e), z=sizeOf(e), inv=mx.clone().invert(), q=ray.ray.clone().applyMatrix4(inv), p=new THREE.Vector3(), b=new THREE.Box3(new THREE.Vector3(-z[0]/2-pad,-pad,-z[2]/2-pad),new THREE.Vector3(z[0]/2+pad,z[1]+pad,z[2]/2+pad));
+      return q.intersectBox(b,p)?p.applyMatrix4(mx).distanceTo(ray.ray.origin):null;
+    }
+    function aim(px,py){ var r=canvas.getBoundingClientRect(); place(); ray.setFromCamera({x:(px-r.left)/r.width*2-1,y:1-(py-r.top)/r.height*2},cam); }
+    function pick(px,py){
+      if(!ready) return null; aim(px,py);
+      var best=null, bd=1e9, loose=null, ld=1e9;
+      entries.forEach(function(e){
+        if(gone(e)) return;
+        var d=boxHit(e,e.it?0.14:0.05); if(d===null) return;
+        if(e.it){ if(d-0.4<bd){ bd=d-0.4; best=e; } return; } // pickups are tiny, so they win over whatever is just behind them
+        if(d<ld){ ld=d; loose=e; }
+        if(d>=bd) return;
+        var L=lib(e), m=pickMesh(L), h=[]; m.matrixWorld.copy(matrixOf(e)).multiply(L.base); m.raycast(ray,h);
+        h.forEach(function(q){ if(q.distance<bd){ bd=q.distance; best=e; } });
+      });
+      return best||loose; // nothing hit exactly: thin legs and frames still count if you click inside their box
+    }
+    function floorAt(px,py,y){ aim(px,py); ground.constant=-(y||0); var v=new THREE.Vector3(); return ray.ray.intersectPlane(ground,v)?v:null; }
+
+    /* ---- things standing on other things go along with them ---- */
+    function rests(e){ return e.it?e.y>0.1:(e.o.ghost&&!e.o.heap&&!e.o.lock&&e.y>0.02); }
+    function under(k){ // the smallest piece of furniture whose top k stands on
+      var best=null, ba=1e9;
+      entries.forEach(function(e){
+        if(!e.m||e===k||gone(e)||e.o.heap||e.o.lock||rests(e)) return;
+        var s=typeof e.o.s==='number'?[e.o.s,e.o.s,e.o.s]:(e.o.s||[1,1,1]), z=lib(e).size, w=z[0]*s[0]/2+0.05, d=z[2]*s[2]/2+0.05, dx=k.x-e.x, dz=k.z-e.z, c=Math.cos(e.ry), n=Math.sin(e.ry);
+        if(e.o.rx||Math.abs(dx*c-dz*n)>w||Math.abs(dx*n+dz*c)>d||k.y>z[1]*s[1]+0.1) return;
+        if(w*d<ba){ ba=w*d; best=e; }
+      });
+      return best;
+    }
+    function withRiders(list){ var out=list.slice(); entries.forEach(function(k){ if(out.indexOf(k)<0&&!gone(k)&&rests(k)&&list.indexOf(under(k))>=0) out.push(k); }); return out; }
+
+    /* ---- changing things ---- */
+    function snap(e){ return [e.x,e.z,e.ry,e.y,e.gone]; }
+    function put(e,s){ e.x=s[0]; e.z=s[1]; e.ry=s[2]; e.y=s[3]; e.gone=s[4]; writeEntry(e); needLayout=true; dirty=1; }
+    function same(a,b){ return a.every(function(v,k){ return v===b[k]; }); }
+    function begin(list){ op=withRiders(list).map(function(e){ return {e:e,a:snap(e)}; }); }
+    function commit(){
+      if(!op) return; op.forEach(function(q){ q.b=snap(q.e); }); var ch=op.filter(function(q){ return !same(q.a,q.b); }); op=null;
+      if(ch.length){ undo.push(ch); redo=[]; } settle();
+    }
+    function revert(){ if(op) op.forEach(function(q){ put(q.e,q.a); }); op=null; }
+    function settle(){ save(); if(needLayout){ layoutFurniture(); needLayout=false; } check(); refresh(); }
+    function step(from,to,k){ var ch=from.pop(); if(!ch) return; ch.forEach(function(q){ put(q.e,q[k]); }); to.push(ch); sel=sel.filter(function(e){return !gone(e);}); settle(); }
+    function allowed(list){ return list.every(function(e){ var z=zoneAtXZ(e.x,e.z); return z&&z!==6; }); }
+    function shift(dx,dz){ // from where the current operation began; stays inside the rooms, sliding along the edge
+      [[dx,dz],[dx,0],[0,dz]].some(function(d){ op.forEach(function(q){ q.e.x=round3(q.a[0]+d[0]); q.e.z=round3(q.a[1]+d[1]); }); return allowed(sel); });
+      if(!allowed(sel)) op.forEach(function(q){ q.e.x=q.a[0]; q.e.z=q.a[1]; });
+      op.forEach(function(q){ writeEntry(q.e); }); needLayout=true; dirty=1;
+    }
+    function movable(){ if(!sel.length) return false; if(sel.some(function(e){return e.o.lock;})){ say(sel.filter(function(e){return e.o.lock;})[0].o.lock); return false; } return true; }
+    function nudge(dx,dz){ if(!movable()) return; begin(sel); shift(dx,dz); commit(); }
+    function turn(a){
+      if(!movable()) return; begin(sel); var cx=0, cz=0, c=Math.cos(a), n=Math.sin(a); sel.forEach(function(e){ cx+=e.x/sel.length; cz+=e.z/sel.length; });
+      op.forEach(function(q){ var dx=q.a[0]-cx, dz=q.a[1]-cz; put(q.e,[round3(cx+dx*c+dz*n),round3(cz-dx*n+dz*c),round3(q.a[2]+a),q.a[3],q.a[4]]); });
+      if(!allowed(sel)){ revert(); say('There is no room to turn that here.'); }
+      commit();
+    }
+    function lift(d){ if(!movable()) return; begin(sel); op.forEach(function(q){ put(q.e,[q.a[0],q.a[1],q.a[2],round3(Math.max(-1.5,Math.min(2.8,q.a[3]+d))),q.a[4]]); }); commit(); }
+    function remove(){
+      if(!movable()) return; if(sel.some(function(e){return e.n==='fuse';})){ say('The fuse can be moved but not removed. The level cannot be finished without it.'); return; }
+      begin(sel); op.forEach(function(q){ if(q.e.n!=='fuse') put(q.e,[q.a[0],q.a[1],q.a[2],q.a[3],true]); }); say((op.length>1?op.length+' things':name(sel[0]))+' removed. Undo brings it back.'); sel=[]; commit();
+    }
+    function restore(list){ op=list.map(function(e){ return {e:e,a:snap(e)}; }); list.forEach(function(e){ put(e,[e.d.x,e.d.z,e.d.ry,e.d.y,e.d.gone]); }); commit(); }
+    function settleOnTop(){ // a small thing let go over a table stands on it; over the floor it stands on the floor
+      if(sel.length!==1||!SMALL[sel[0].n]||sel[0].o.heap) return; var e=sel[0], y0=e.y, t; e.y=0; t=under(e);
+      e.y=t&&TOPS[t.n]?round3(lib(t).size[1]*(Array.isArray(t.o.s)?t.o.s[1]:(t.o.s||1))+t.y):(t?y0:0); writeEntry(e); needLayout=true;
+    }
+
+    /* ---- saving ---- */
+    function edits(){ var o={}; entries.forEach(function(e){ if(e.gone!==e.d.gone||(!e.gone&&(e.x!==e.d.x||e.z!==e.d.z||e.ry!==e.d.ry||e.y!==e.d.y))) o[e.id]=e.gone?0:[e.x,e.z,e.ry,e.y]; }); return o; }
+    function save(){ var o=edits(); try{ if(Object.keys(o).length) localStorage.setItem(STORE,JSON.stringify(o)); else localStorage.removeItem(STORE); keep=true; }catch(e){ keep=false; } }
+    function copyText(){ return 'Hum Level 0 layout changes: '+JSON.stringify(edits()); }
+
+    /* ---- can the level still be finished? the player's own width, on a 0.2 m grid ---- */
+    function walkable(){
+      var G=0.2, R=0.3, W=LW*S/G, D=LH*S/G, no=new Uint8Array(W*D), seen=new Uint8Array(W*D), list=PB.concat(STAIR_WALLS), i, j;
+      for(i=-1;i<LW;i++) for(j=-1;j<LH;j++){ if(wallEast(i,j)) list.push([(i+1)*S,(j+0.5)*S,0.1,S/2+0.1]); if(wallNorth(i,j)) list.push([(i+0.5)*S,(j+1)*S,S/2+0.1,0.1]); }
+      list.forEach(function(b){
+        for(var a=Math.max(0,Math.floor((b[0]-b[2]-R)/G)),a1=Math.min(W-1,Math.ceil((b[0]+b[2]+R)/G));a<=a1;a++) for(var c=Math.max(0,Math.floor((b[1]-b[3]-R)/G)),c1=Math.min(D-1,Math.ceil((b[1]+b[3]+R)/G));c<=c1;c++){
+          var dx=Math.max(0,Math.abs(a*G-b[0])-b[2]), dz=Math.max(0,Math.abs(c*G-b[1])-b[3]); if(dx*dx+dz*dz<R*R) no[c*W+a]=1; }
+      });
+      var s=Math.round(27/G)*W+Math.round(6/G), q=no[s]?[]:[s]; if(q.length) seen[s]=1;
+      while(q.length){ var k=q.pop(); [k+1,k-1,k+W,k-W].forEach(function(n){ if(n>=0&&n<W*D&&!seen[n]&&!no[n]){ seen[n]=1; q.push(n); } }); }
+      return {start:!no[s], nearest:function(x,z,r){ var b=null,bd=r; for(var a=Math.max(0,Math.floor((x-r)/G));a<=Math.min(W-1,(x+r)/G);a++) for(var c=Math.max(0,Math.floor((z-r)/G));c<=Math.min(D-1,(z+r)/G);c++) if(seen[c*W+a]){ var d=Math.hypot(a*G-x,c*G-z); if(d<bd){ bd=d; b={x:a*G,z:c*G}; } } return b; }};
+    }
+    function check(){
+      var w=walkable(); blocked=[]; marks.children.slice().forEach(function(c){ marks.remove(c); });
+      if(!w.start) blocked.push('Something is standing where the player wakes up.');
+      else {
+        if(!w.nearest(PANEL.x,PANEL.z,2.2)) blocked.push('The breaker panel');
+        if(!w.nearest(SX0-0.9,SZC,0.6)) blocked.push('The stairwell');
+        if(!w.nearest(PHONE.x,PHONE.z,2)) blocked.push('The phone');
+      }
+      entries.forEach(function(e){ if(!e.it||gone(e)) return; var ok=!w.start||!!w.nearest(e.x,e.z,PICK_R[e.n]); if(!ok) blocked.push(name(e)+' in the '+ROOM[zoneAtXZ(e.x,e.z)]);
+        var m=new THREE.Mesh(ringG,ok?ringOk:ringBad); m.position.set(e.x,0.04,e.z); marks.add(m); });
+      return blocked;
+    }
+
+    /* ---- the panel ---- */
+    function name(e){ return NAMES[e.n]||e.n; }
+    function say(t){ note=t; $('ed-msg').textContent=t; $('ed-msg').hidden=!t; }
+    function button(txt,fn,cls){ var b=document.createElement('button'); b.type='button'; b.textContent=txt; if(cls) b.className=cls; b.addEventListener('click',fn); return b; }
+    function refresh(){
+      over.children.slice().forEach(function(c){ over.remove(c); });
+      function show(e,mat,box){ if(gone(e)) return; var mx=matrixOf(e);
+        if(e.m){ var L=lib(e), m=new THREE.Mesh(L.geo,mat); m.matrixAutoUpdate=false; m.matrix.copy(mx).multiply(L.base); m.frustumCulled=false; over.add(m); }
+        if(box||e.it){ var z=sizeOf(e), l=new THREE.LineSegments(cubeEdges,line); l.matrixAutoUpdate=false; l.matrix.copy(mx).multiply(new THREE.Matrix4().makeTranslation(0,z[1]/2,0)).multiply(new THREE.Matrix4().makeScale(z[0]+0.04,z[1]+0.04,z[2]+0.04)); over.add(l); } }
+      if(ready){ sel.forEach(function(e){ show(e,tint,sel.length<6); }); if(hover&&sel.indexOf(hover)<0) show(hover,soft,false); }
+      dirty=1; if(op) return;
+      var one=sel.length===1?sel[0]:null, n=Object.keys(edits()).length, out=entries.filter(function(e){ return e.gone&&!e.d.gone; });
+      $('ed-name').textContent=one?name(one):(sel.length?sel.length+' things selected':'Nothing selected');
+      $('ed-where').textContent=one?'In the '+ROOM[zoneAtXZ(one.x,one.z)]+(one.o.heap?', part of the pile':'')+(one.y>0.02&&one.m?', '+Math.round(one.y*100)+' cm up':''):(sel.length?'They move and turn together.':'Click a piece of furniture or a pickup.');
+      $('ed-tools').hidden=!sel.length||sel.some(function(e){return e.o.lock;}); if(one&&one.o.lock) say(one.o.lock);
+      $('ed-pile').hidden=!sel.some(function(e){return e.o.heap;})||sel.length>1; $('ed-back').disabled=!sel.some(function(e){ return !same(snap(e),[e.d.x,e.d.z,e.d.ry,e.d.y,e.d.gone]); });
+      $('ed-undo').disabled=!undo.length; $('ed-redo').disabled=!redo.length; $('ed-reset').disabled=$('ed-copy').disabled=!n;
+      $('ed-warn').hidden=!blocked.length; $('ed-warn').textContent=blocked.length?(blocked[0].slice(-1)==='.'?blocked[0]:'The player can no longer reach: '+blocked.join(', ').replace(/The /g,'the ')+'.'):'';
+      $('ed-count').textContent=n?(n+(n===1?' change':' changes')+(keep===false?'. This browser will not store them, so use Copy changes before you leave.':', saved in this browser.')):'No changes yet.';
+      $('ed-gone').hidden=!out.length; $('ed-gonelist').textContent=''; out.forEach(function(e){ $('ed-gonelist').appendChild(button(name(e)+', '+ROOM[zoneAtXZ(e.d.x,e.d.z)],function(){ restore([e]); sel=[e]; refresh(); })); });
+      $('ed-text').hidden=true; cardLine();
+    }
+    function cardLine(){ var n=Object.keys(edits()).length; $('ed-card').textContent=n?'Playing with your '+n+(n===1?' layout change.':' layout changes.'):''; }
+    function select(e,add){ if(add&&e){ var k=sel.indexOf(e); if(k<0) sel.push(e); else sel.splice(k,1); } else sel=e?[e]:[]; say(''); refresh(); }
+
+    /* ---- camera ---- */
+    function place(){
+      var w=canvas.clientWidth||1, h=canvas.clientHeight||1, side=w>760?panel.offsetWidth:0, low=side?0:panel.offsetHeight;
+      cam.aspect=w/h; cam.setViewOffset(w,h,side/2,low/2,w,h); cam.updateProjectionMatrix();
+      var c=Math.cos(view.tilt), fit=view.d*Math.max(1,1.25*h/Math.max(1,w-side)); cam.position.set(view.x+fit*Math.sin(view.yaw)*c,fit*Math.sin(view.tilt),view.z+fit*Math.cos(view.yaw)*c); cam.lookAt(view.x,0,view.z); cam.updateMatrixWorld();
+    }
+    function go(x,z,d){ view.x=Math.max(0,Math.min(LW*S,x)); view.z=Math.max(0,Math.min(LH*S,z)); view.d=Math.max(5,Math.min(95,d||view.d)); dirty=1; }
+    function pan(x0,y0,x1,y1){ var a=floorAt(x0,y0), b=floorAt(x1,y1); if(a&&b){ var dx=a.x-b.x, dz=a.z-b.z, l=Math.hypot(dx,dz), m=view.d*0.5; if(l>m){ dx*=m/l; dz*=m/l; } go(view.x+dx,view.z+dz); } }
+    function zoom(f,x,y){ var a=floorAt(x,y); go(view.x,view.z,view.d*f); var b=floorAt(x,y); if(a&&b) go(view.x+a.x-b.x,view.z+a.z-b.z); }
+    function orbit(dx,dy){ view.yaw-=dx*0.006; view.tilt=Math.max(0.35,Math.min(1.5,view.tilt+dy*0.005)); dirty=1; }
+
+    /* ---- pointer and keys ---- */
+    canvas.addEventListener('pointerdown',function(ev){
+      if(!on) return; ev.preventDefault(); try{canvas.setPointerCapture(ev.pointerId);}catch(e){}
+      ptr[ev.pointerId]={x:ev.clientX,y:ev.clientY}; var n=Object.keys(ptr).length;
+      if(n>1){ if(grab&&grab.moving) revert(); if(needLayout) settle(); grab={mode:'two'}; return; }
+      if(ev.button===2||ev.button===1||ev.altKey){ grab={mode:'orbit'}; return; }
+      var e=pick(ev.clientX,ev.clientY); hover=null;
+      grab={mode:e?'item':'pan',e:e,x:ev.clientX,y:ev.clientY,add:ev.shiftKey};
+    });
+    canvas.addEventListener('pointermove',function(ev){
+      if(!on) return; var p=ptr[ev.pointerId];
+      if(!p){ if(ev.pointerType==='mouse') hoverAt=[ev.clientX,ev.clientY]; return; }
+      var x0=p.x, y0=p.y; 
+      if(grab&&grab.mode==='two'){
+        var ids=Object.keys(ptr), o=ptr[ids[0]===String(ev.pointerId)?ids[1]:ids[0]]; if(!o) return;
+        var l0=Math.hypot(x0-o.x,y0-o.y)||1, l1=Math.hypot(ev.clientX-o.x,ev.clientY-o.y)||1, a=Math.atan2(ev.clientY-o.y,ev.clientX-o.x)-Math.atan2(y0-o.y,x0-o.x);
+        if(a>Math.PI) a-=2*Math.PI; if(a<-Math.PI) a+=2*Math.PI;
+        pan((x0+o.x)/2,(y0+o.y)/2,(ev.clientX+o.x)/2,(ev.clientY+o.y)/2); zoom(l0/l1,(ev.clientX+o.x)/2,(ev.clientY+o.y)/2); view.yaw+=a; p.x=ev.clientX; p.y=ev.clientY; return;
+      }
+      p.x=ev.clientX; p.y=ev.clientY; if(!grab) return;
+      if(grab.mode==='orbit'){ orbit(ev.clientX-x0,ev.clientY-y0); return; }
+      if(!grab.moving){
+        if(Math.hypot(ev.clientX-grab.x,ev.clientY-grab.y)<5) return;
+        grab.moving=true; x0=grab.x; y0=grab.y;
+        if(grab.mode==='item'){
+          if(sel.indexOf(grab.e)<0) select(grab.e,grab.add);
+          if(!movable()){ grab.mode='pan'; } else { grab.h=Math.min(1.2,Math.max(0,grab.e.y)+sizeOf(grab.e)[1]/2); grab.from=floorAt(grab.x,grab.y,grab.h); begin(sel); }
+        }
+      }
+      if(grab.mode==='pan'){ pan(x0,y0,ev.clientX,ev.clientY); return; }
+      var to=floorAt(ev.clientX,ev.clientY,grab.h); if(to&&grab.from) shift(to.x-grab.from.x,to.z-grab.from.z);
+    });
+    function up(ev){
+      if(!ptr[ev.pointerId]) return; delete ptr[ev.pointerId]; if(!on){ grab=null; return; }
+      if(grab&&ev.type==='pointercancel'){ revert(); settle(); }
+      else if(grab&&grab.mode==='item'){ if(grab.moving){ settleOnTop(); commit(); } else select(grab.e,grab.add); }
+      else if(grab&&grab.mode==='pan'&&!grab.moving) select(null);
+      grab=null;
+    }
+    canvas.addEventListener('pointerup',up); canvas.addEventListener('pointercancel',up);
+    canvas.addEventListener('contextmenu',function(ev){ if(on) ev.preventDefault(); });
+    canvas.addEventListener('wheel',function(ev){ if(!on) return; ev.preventDefault(); zoom(Math.exp(Math.max(-60,Math.min(60,ev.deltaMode?ev.deltaY*16:ev.deltaY))*0.004),ev.clientX,ev.clientY); },{passive:false});
+    canvas.addEventListener('pointerleave',function(){ hoverAt=null; if(on&&hover){ hover=null; refresh(); } });
+    var hoverAt=null;
+    window.addEventListener('keydown',function(ev){ // runs before the game's own keys, and keeps them out while the editor is open
+      if(!on) return; ev.stopPropagation(); if(/^(TEXTAREA|INPUT)$/.test(ev.target.tagName||'')) return;
+      var k=ev.code, big=ev.shiftKey?0.5:0.05, cmd=ev.ctrlKey||ev.metaKey, dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];
+      if(cmd&&k==='KeyZ'){ ev.preventDefault(); if(ev.shiftKey) step(redo,undo,'b'); else step(undo,redo,'a'); return; }
+      if(cmd&&k==='KeyY'){ ev.preventDefault(); step(redo,undo,'b'); return; }
+      if(cmd||op) return;
+      if(dir){ ev.preventDefault(); var q=Math.round(view.yaw/(Math.PI/2))*Math.PI/2, c=Math.round(Math.cos(q)), n=Math.round(Math.sin(q)), dx=dir[0]*c+dir[1]*n, dz=-dir[0]*n+dir[1]*c; if(sel.length) nudge(dx*big,dz*big); else go(view.x+dx*view.d*0.06,view.z+dz*view.d*0.06); }
+      else if(k==='KeyR'||k==='KeyE') turn(-Math.PI/12); else if(k==='KeyQ') turn(Math.PI/12);
+      else if(k==='PageUp'){ ev.preventDefault(); lift(0.05); } else if(k==='PageDown'){ ev.preventDefault(); lift(-0.05); }
+      else if(k==='Delete'||k==='Backspace'){ ev.preventDefault(); remove(); }
+      else if(k==='Escape'){ if(sel.length) select(null); else close(); }
+    },true);
+
+    /* ---- opening and closing ---- */
+    function dress(edOn){ // the level as a cutaway: low walls, no ceiling, even light. Scaling the walls avoids recompiling any shader.
+      ceil.visible=!edOn; scene.fog.density=edOn?0:settings.fog; ambient.intensity=edOn?1.5:0.2; ambient.color.setHex(edOn?0xfff4dc:0xffe9a0);
+      pool.forEach(function(p,n){ p.L.distance=edOn?0:16; if(edOn){ p.L.position.set(n?60:-20,70,n?80:-10); p.L.color.setHex(0xfff2dc); p.L.intensity=n>1?0:(n?0.35:1.1); } });
+      scene.traverse(function(o){ if(o.name==='overhead') o.visible=!edOn; }); stage.classList.toggle('editing',edOn); over.visible=marks.visible=mask.visible=edOn;
+    }
+    function flatten(edOn){ chunks.forEach(function(rec){ rec.group.children.forEach(function(m){ if(m===rec.pmesh) m.visible=!edOn; else if(m.isInstancedMesh) m.scale.y=edOn?0.32:1; }); }); if(stair.group) stair.group.scale.y=edOn?0.32:1; }
+    var was={};
+    function open(){
+      if(on||running) return; on=true; ready=false; overlay.hidden=true; panel.hidden=false; was={fig:fig.visible,occ:occG.visible}; fig.visible=occG.visible=false; hintEl.style.opacity=0;
+      dress(true); VIEWS.length&&go(32,31,78); view.yaw=0; view.tilt=1.02; say('Loading the furniture…'); updateAudio(0,false); dirty=1;
+    }
+    function close(){
+      if(!on) return; if(op) revert(); if(needLayout) settle(); on=false; ready=false; sel=[]; hover=null; ptr={}; grab=null; keys={};
+      dress(false); flatten(false); fig.visible=was.fig; occG.visible=was.occ; panel.hidden=true; overlay.hidden=false; nextAssign=0; syncUI(); cullFurniture(); cardLine();
+    }
+    function walkHere(){
+      var w=walkable(), p=null; [3,8,20,60].some(function(r){ p=w.nearest(view.x,view.z,r); return p; });
+      if(!p){ say('There is no free floor near here to stand on.'); return; }
+      close(); pos.x=p.x; pos.z=p.z; vx=vz=0; intro.done=true; enter();
+    }
+    function frame(){
+      if(!ready&&furniture.ready){ ready=true; say(''); check(); refresh(); }
+      if(!ready&&furniture.failed) say('The furniture models did not load here, so there is nothing to arrange. Open the game from its web link and try again.');
+      if(hoverAt&&!grab&&ready){ var h=pick(hoverAt[0],hoverAt[1]); hoverAt=null; if(h!==hover){ hover=h; canvas.style.cursor=h?'pointer':''; refresh(); } }
+      if(op&&needLayout){ layoutFurniture(); needLayout=false; refresh(); }
+      updateChunks(32,30); flatten(true); floor.position.set(32,0,32);
+      var size=[canvas.clientWidth,canvas.clientHeight,canvas.width,canvas.height].join(); if(size!==seen){ seen=size; dirty=2; } // resizing also wipes the picture
+      if(surfaces.ready&&!surfSeen){ surfSeen=true; dirty=1; }
+      if(!dirty) return; dirty--; place(); furniture.groups.forEach(function(g){ g.m.visible=true; }); renderer.render(scene,cam);
+    }
+    var seen='', surfSeen=false;
+
+    VIEWS.forEach(function(v){ $('ed-rooms').appendChild(button(v[0],function(){ go(v[1],v[2],v[3]); if(v[3]>60) view.yaw=0; })); });
+    [['ed-left',function(){turn(Math.PI/12);}],['ed-right',function(){turn(-Math.PI/12);}],['ed-up',function(){lift(0.05);}],['ed-down',function(){lift(-0.05);}],['ed-del',remove],
+     ['ed-back',function(){ if(movable()) restore(withRiders(sel)); }],['ed-pile',function(){ sel=entries.filter(function(e){return e.o.heap&&!e.gone;}); refresh(); }],
+     ['ed-undo',function(){step(undo,redo,'a');}],['ed-redo',function(){step(redo,undo,'b');}],['ed-reset',function(){ sel=[]; restore(entries.filter(function(e){return !e.o.lock;})); say('Everything is back where it was. Undo brings your layout back.'); }],
+     ['ed-copy',function(){ var t=$('ed-text'), v=copyText(); t.value=v; t.hidden=false; t.select(); say('Select and copy the text below, then paste it in the chat.');
+        try{ navigator.clipboard.writeText(v).then(function(){ say('Copied. Paste it in the chat to make these changes permanent.'); },function(){}); }catch(e){} }],
+     ['ed-walk',walkHere],['ed-done',close],['ed-open',open]].forEach(function(q){ $(q[0]).addEventListener('click',q[1]); });
+    cardLine();
+    if(/[?&]edit\b/.test(location.search)) open();
+    return {isOn:function(){return on;}, frame:frame, open:open, close:close, edits:edits, check:check, blocked:function(){return blocked.slice();}, isReady:function(){return ready;}, view:view, go:go,
+      selected:function(){return sel.map(function(e){return e.id;});},
+      screen:function(id){ var e=entryById[id], v=new THREE.Vector3(0,sizeOf(e)[1]/2,0).applyMatrix4(matrixOf(e)), r=canvas.getBoundingClientRect(); place(); v.project(cam); return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}; }};
+  })();
+
   /* ---------- main loop ---------- */
   var last=performance.now()/1000, t0=last;
   function frame(){
     requestAnimationFrame(frame);
     var t=performance.now()/1000, dt=Math.min(0.05,t-last); last=t;
+    if(edit.isOn()){ edit.frame(); return; }
     var live=running&&!exited;
 
     if(live){
@@ -1757,7 +2155,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC},
     story:story, interact:interact, zoneAt:zoneAt, zoneAtXZ:zoneAtXZ, LW:LW, LH:LH, wallEast:wallEast, wallNorth:wallNorth, pointBlocked:pointBlocked,
     power:function(){return {on:powerOn,level:powerLevel};}, visited:visited, chalk:chalk, placeChalk:placeChalk, drawMap:drawMap,
-    furniture:furniture, creatures:creatures, surfaces:surfaces, placeFigAt:placeFigAt, figure:function(){return {on:figOn,who:figWho,phase:figPhase,x:fig.position.x,z:fig.position.z,ry:fig.rotation.y,clip:figWho&&creatures.lib[figWho].now};}, info:function(){return renderer.info.render;}, skipIntro:function(){ intro.done=true; }, intro:intro
+    edit:edit, entry:function(id){ var e=entryById[id]; return e&&{x:e.x,z:e.z,ry:e.ry,y:e.y,gone:e.gone}; }, furniture:furniture, creatures:creatures, surfaces:surfaces, placeFigAt:placeFigAt, figure:function(){return {on:figOn,who:figWho,phase:figPhase,x:fig.position.x,z:fig.position.z,ry:fig.rotation.y,clip:figWho&&creatures.lib[figWho].now};}, info:function(){return renderer.info.render;}, skipIntro:function(){ intro.done=true; }, intro:intro
   };
   frame();
 })();

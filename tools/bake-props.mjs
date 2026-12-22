@@ -34,7 +34,7 @@ const PROPS={
   fuse:['d523f015',0.06,500,null], bottle:['5c444f7c',0.24,600,null], cell:['8f4a12c0',0.14,400,null],
   mop:['c60ee0cf',1.35,1900,null], mannequin:['ff2214af',1.28,3000,null],
   rack:['344d59a9',2.10,'shell',null,1024], counter:['a9664646',1.12,3600,null], door:['cb32d6b7',2.12,7600,null],
-  mattress:['00ccde8e',0.34,7000,null], hand:['5d35e77a',0.20,7000,null,1024]
+  mattress:['00ccde8e',0.34,7000,null]
 };
 const [,,SRC,OUT]=process.argv;
 
