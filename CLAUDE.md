@@ -14,6 +14,8 @@ Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target lo
 - `docs/concept-review.html` — the original five-concept exploration (Form GD-01). Historical context; "Hum" won.
 - `tests/test_hum.js` — headless Playwright smoke test (renders, enters, walks, checks for page errors).
 - `tests/test_level0.js` — headless Level 0 v2 test (layout reachable and sealed, stats, chalk, writing, phone tape, fuse, power, scripted beats, stairwell exit, notebook map). Replaces the old Phase 1a test. Drives the game through `window.__hum`; add `?nointro` to the URL to skip the cutscene. `tests/_harness.js` is the shared launcher.
+- **The loop (Phase 1b, Dec 2026)**, "the loop" section of `index.html`: Grip at 0 → `gripZero` → `updateDown` (fall, black, wake; one slow fade on the game clock) → `wakeElsewhere`. The owner's room layout never rerolls: `reseed()` changes `seedW`, which only feeds which lamps work and how (`panelOn`/`panelType`), the stain offset (`surfU.shift`), where unfound cells and water lie (`scatter`) and where you wake (`wakeSpot`). Kept: notebook, map, chalk, perks, power. Left where you fell: the flashlight (still lit, `hasFlash=false`; the one SpotLight is moved to it, no extra light) and the fuse. Anything lying outside the chunk grid is a `drops[]` entry made with `drop()`. Desk chairs turn to `chairFace` (never in the editor). Perks: `PERKS`, checked with `has(id)`; `showPerks` offers two of different `kind` on the exit card; `startOver` replays the level with the perk. `?seed=7` fixes the run's seed. Gate input and per-frame play on `awake()`, not `running&&!exited`.
+- `tests/test_loop.js` — headless test of all of that.
 - `tests/test_layout.js` — headless test of the layout editor with real mouse and key input.
 
 ## Locked decisions — do not revisit without the owner asking
@@ -55,14 +57,14 @@ Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target lo
 4. Occupant v1: persistent position, Dormant/Curious/Stalking states only (no chases yet), driven by noise and light.
 5. Tension director v1: event budget + 90s quiet rule (replace the current random timers).
 
-Phase 1a notes: Grip is floored at 0.03 (`GRIP_FLOOR`) until Phase 1b adds the blackout. The Occupant ignores walls (it is only seen down a clear line). Director scares need 2 ambient events first, cost 3, then 90s quiet; the Occupant asks the director before each state step. Almond water (hash-driven) restores Hydration.
+Phase 1a notes: The Occupant ignores walls (it is only seen down a clear line). Director scares need 2 ambient events first, cost 3, then 90s quiet; the Occupant asks the director before each state step. Almond water (hash-driven) restores Hydration.
 
-Next, Phase 1b: Grip-zero blackout → re-seeded wake keeping notebook; first perk choice at the stairwell.
+Phase 1b (blackout, re-seeded wake, first perk) is built; see "The loop" above. Next, after the owner's playtest: Phase 2, Levels 1 and 2. The phases through to release (3: Pool Halls and Hotel, 4: Mall and endings, 5: polish and release; that split is a proposal) are in the Phases section of `docs/design-doc.html`.
 
 ## Dev workflow
 
 - Run locally: `python3 -m http.server` then open `http://localhost:8000` (pointer lock needs http(s) or localhost; `file://` falls back to drag-look).
-- Smoke test: `npm i -D playwright three@0.128.0 && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`. Then `node tests/test_level0.js` and `node tests/test_layout.js` must each end `all checks passed`. With `three` installed (or `THREE_JS=/path/to/three.min.js`) the tests serve Three locally and run offline. Software GL runs the game at a few fps and the game clock advances per frame, so tests wait on game state, never wall-clock.
+- Smoke test: `npm i -D playwright three@0.128.0 && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`. Then `node tests/test_level0.js`, `node tests/test_loop.js` and `node tests/test_layout.js` must each end `all checks passed`. With `three` installed (or `THREE_JS=/path/to/three.min.js`) the tests serve Three locally and run offline. Software GL runs the game at a few fps and the game clock advances per frame, so tests wait on game state, never wall-clock.
 - Keep the game a single self-contained `index.html` until it passes ~3000 lines; then split into ES modules with a trivial build (or import maps), never a heavy toolchain.
 - Three.js is pinned to r128 (`three.min.js`, global `THREE`). If upgrading, note r128 APIs in use: `outputEncoding`/`sRGBEncoding`, `CanvasTexture`, `InstancedMesh.setColorAt`.
 - Performance budget: 60fps on integrated graphics at 1080p. Test with the draw loop capped; prefer instancing and the light pool over more real lights.

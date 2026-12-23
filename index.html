@@ -59,7 +59,17 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 #notecard p{margin:0 0 .5rem}
 #notecard .mono{color:#6a5d28;font-size:.66rem}
 #exit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.84);padding:16px}
-#exit[hidden]{display:none}
+#exit[hidden],#exit-go[hidden]{display:none}
+#exit .card:focus{outline:none}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem;margin:.2rem 0 1rem}
+.perks button{text-align:left;padding:.8rem .9rem;display:flex;flex-direction:column;gap:.35rem}
+.perks button b{font-family:var(--display);font-size:1.05rem}
+.perks button span{font-size:.88rem;color:var(--muted)}
+.perks button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.perks button:disabled{cursor:default;color:var(--fg)}
+.perks button:disabled[aria-pressed=false]{opacity:.4}
+#pk{margin:.6rem 0 0;padding-left:1.1rem;font-size:.85rem}
+#pk:empty{display:none}
 .stat{display:grid;grid-template-columns:5.5rem minmax(0,1fr) 3rem;gap:.6rem;align-items:center;margin:.45rem 0;font-size:.85rem;color:var(--muted)}
 .stat output{font-family:var(--mono);font-size:.75rem;text-align:right;color:var(--fg)}
 .bar{display:block;height:6px;background:var(--line)}
@@ -113,7 +123,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     <div class="card" role="dialog" aria-label="Prototype controls">
       <div class="mono">Hum · Level 0 v2 · The Offices</div>
       <h1>Get the stairwell open</h1>
-      <p>You woke up in an office that cannot exist. The only way out is a stairwell at the east end, and its power is cut. Find the fuse, fit it, and walk. Darkness wears your Grip down; steady light and writing in your notebook (N) bring it back. You are not alone. Headphones on.</p>
+      <p>You woke up in an office that cannot exist. The only way out is a stairwell at the east end, and its power is cut. Find the fuse, fit it, and walk. Darkness wears your Grip down; steady light and writing in your notebook (N) bring it back. If it runs out you black out, and wake somewhere else without your light. You are not alone. Headphones on.</p>
       <div class="row"><button id="enter" class="primary" type="button">Enter</button><button id="ed-open" type="button">Arrange the rooms</button></div>
       <p id="ed-card" class="mono"></p>
       <p class="keys mono">WASD move · Mouse look · F flashlight · E use / answer · N write · hold M notebook map · C chalk mark · P pause · No running yet</p>
@@ -127,6 +137,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
         <div class="stat"><span>Grip</span><span class="bar"><i id="b-grip"></i></span><output id="s-grip"></output></div>
         <div class="stat"><span>Hydration</span><span class="bar"><i id="b-hyd"></i></span><output id="s-hyd"></output></div>
         <div class="stat"><span>Charge</span><span class="bar"><i id="b-chg"></i></span><output id="s-chg"></output></div>
+        <ul id="pk" aria-label="Perks"></ul>
       </details>
       <details open>
         <summary>Map</summary>
@@ -152,7 +163,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
         </div>
         <div class="row">
           <button type="button" id="scare">Test silhouette (dev)</button>
-          <button type="button" id="blackout">Test blackout (dev)</button>
+          <button type="button" id="blackout">Test lights out (dev)</button>
+          <button type="button" id="faint">Test Grip zero (dev)</button>
           <button type="button" id="copy">Copy settings</button>
         </div>
       </details>
@@ -186,11 +198,14 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     <p class="edhelp edkeys">Shift-click selects several. Arrow keys nudge by 5 cm, with Shift by 50 cm. Green rings mark pickups.</p>
   </div>
   <div id="exit" hidden>
-    <div class="card" role="dialog" aria-label="Level exit">
+    <div class="card" role="dialog" aria-label="Level exit" tabindex="-1">
       <div class="mono">Level 0 · Offices</div>
       <h1>Down</h1>
       <p id="exit-text"></p>
-      <button id="exit-back" class="primary" type="button">Back to the hall</button>
+      <p id="perk-ask"></p>
+      <div id="perk-list" class="perks"></div>
+      <p id="perk-done" aria-live="polite"></p>
+      <div class="row" id="exit-go"><button id="exit-again" class="primary" type="button">Wake up again</button><button id="exit-back" type="button">Back to the hall</button></div>
     </div>
   </div>
 </div>
@@ -250,12 +265,15 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
 
   /* Power: the east half of the hub (and the stairwell lamps) are dead until the fuse is fitted in the server room. */
   var powerOn=false, powerLevel=0;
+  /* The re-seed. The first wing (seedW 0) is the hand-built one. Every blackout rolls a new seed for what may change: which lamps work and how, where
+     cells and water lie, where the stains are, where you wake. Rooms, furniture positions, phone, panel, stairs, pages and chalk stay put. */
+  var runSeed=(/[?&]seed=(\d+)/.exec(location.search)||[0,Math.floor(Math.random()*9973)])[1]|0, wing=0, seedW=0, falls=0;
   function poweredPanel(i,j){ return zoneAt(i,j)===7&&i>=9; }
   function panelOn(i,j){
     switch(zoneAt(i,j)){
       case 1: return i===1&&j===6;
-      case 7: return i<=8 ? ((i+j)%2===0&&hash(i,j,7)>0.15) : true;
-      case 2: return (i+j)%2===0&&hash(i,j,7)>0.25;
+      case 7: return i<=8 ? ((i+j)%2===0&&hash(i,j,7+seedW)>0.15+0.1*Math.min(falls,2)) : true; // a little darker after each fall, up to a point
+      case 2: return (i+j)%2===0&&hash(i,j,7+seedW)>0.25+0.1*Math.min(falls,2);
       case 3: return (i+j)%2===0;
       case 4: return i===13&&j===3;
       case 5: return (i===10&&j===9)||(i===11&&j===11)||(i===9&&j===12);
@@ -264,7 +282,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     return false;
   }
   function panelType(i,j){
-    var z=zoneAt(i,j), h=hash(i,j,8);
+    var z=zoneAt(i,j), h=hash(i,j,8+seedW);
     if(z===1||z===4||z===8) return 2;
     if(z===3||(z===7&&i>=9)) return 0;
     if(z===5) return 1;
@@ -379,7 +397,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var t=new THREE.CanvasTexture(c); t.flipY=false; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter; return t;
   }
   var noGrime=new THREE.DataTexture(new Uint8Array([128,0,0,255]),1,1,THREE.RGBAFormat);
-  var surfU={grime:{value:noGrime},edge:{value:edgeTexture()}};
+  var surfU={grime:{value:noGrime},edge:{value:edgeTexture()},shift:{value:new THREE.Vector2()}}; // shift moves every stain at once when the wing is re-seeded
   var SURF={
     wall:{map:wallTexture,tile:[4.2,3],real:1.06,rough:0.86,bump:0.9,uv:'abs(wn.x)>0.5?vec2(vW.z,vW.y):vec2(vW.x,vW.y)',look:[
       'float al=vW.x+vW.z, up=vW.y; vec3 g1=texture2D(uGrime,vec2(al/9.7,up/6.3+0.21)).rgb, g2=texture2D(uGrime,vec2(al/3.7+0.4,up/5.1)).rgb;',
@@ -419,13 +437,13 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var d=SURF[kind], m=new THREE.MeshStandardMaterial({map:d.map(),roughness:d.rough,metalness:0}); m.map.repeat.set(1,1); d.mat=m; d.u={value:new THREE.Vector2(d.tile[0],d.tile[1])};
     m.customProgramCacheKey=function(){ return 'surface-'+kind; };
     m.onBeforeCompile=function(sh){
-      sh.uniforms.uGrime=surfU.grime; sh.uniforms.uEdge=surfU.edge; sh.uniforms.uTile=d.u;
+      sh.uniforms.uGrime=surfU.grime; sh.uniforms.uEdge=surfU.edge; sh.uniforms.uShift=surfU.shift; sh.uniforms.uTile=d.u;
       sh.vertexShader='varying vec3 vW; uniform vec2 uTile;\n'+sh.vertexShader.replace('#include <project_vertex>',[
         '#include <project_vertex>','vec4 wp=vec4(transformed,1.0); vec3 wn=normal;',
         '#ifdef USE_INSTANCING','wp=instanceMatrix*wp; wn=normalize(mat3(instanceMatrix)*wn);','#endif',
         'vW=(modelMatrix*wp).xyz;'+(d.lift?' vW.y+='+d.lift.toFixed(2)+'-modelMatrix[3].y;':'')+' vUv=('+d.uv+')/uTile;'].join('\n'));
-      sh.fragmentShader='varying vec3 vW; uniform sampler2D uGrime, uEdge;\n'+sh.fragmentShader
-        .replace('#include <map_fragment>','#include <map_fragment>\nfloat wet=0.0; vec3 sag=vec3(0.0);\n{ '+d.look.join('\n').replace(/HH/g,H.toFixed(2)).replace(/LEVEL/g,'vec2('+(LW*S).toFixed(1)+','+(LH*S).toFixed(1)+')').replace(/TILE/g,TILE.toFixed(6))+' }')
+      sh.fragmentShader='varying vec3 vW; uniform sampler2D uGrime, uEdge; uniform vec2 uShift;\n'+sh.fragmentShader
+        .replace('#include <map_fragment>','#include <map_fragment>\nfloat wet=0.0; vec3 sag=vec3(0.0);\n{ '+d.look.join('\n').replace(/texture2D\(uGrime,/g,'texture2D(uGrime,uShift+').replace(/HH/g,H.toFixed(2)).replace(/LEVEL/g,'vec2('+(LW*S).toFixed(1)+','+(LH*S).toFixed(1)+')').replace(/TILE/g,TILE.toFixed(6))+' }')
         .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.62,clamp(wet,0.0,1.0)*0.8);')
         .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(sag,0.0)).xyz);');
     };
@@ -553,6 +571,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     scene.add(group); return rec;
   }
   var lastChunk='';
+  function dropChunk(rec,k){ scene.remove(rec.group); rec.group.children.forEach(function(m){m.dispose&&m.dispose();}); chunks.delete(k); }
   function updateChunks(px,pz){
     var ci=Math.floor(px/(CH*S)), cj=Math.floor(pz/(CH*S)), key=ci+','+cj;
     if(key===lastChunk) return; lastChunk=key;
@@ -563,9 +582,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     }
     chunks.forEach(function(rec,k){
       if(!want.has(k)){
-        scene.remove(rec.group);
-        rec.group.children.forEach(function(m){m.dispose&&m.dispose();});
-        chunks.delete(k);
+        dropChunk(rec,k);
       }
     });
   }
@@ -625,12 +642,13 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   var HAND={s:0.62,x:0.225,y:-0.318,d:0.3}, handReady=false;
   var hand=new THREE.Group(), beam=new THREE.Group(), handDip=0; hand.visible=false; camera.add(hand); camera.add(beam); beam.add(flash); beam.add(flash.target);
   function updateHand(dt){
-    hand.visible=handReady&&running&&!exited; if(!hand.visible) return;
+    hand.visible=handReady&&hasFlash&&running&&!exited&&!down; if(!hand.visible) return;
     handDip+=(((writing||mapOpen)?1:0)-handDip)*Math.min(1,dt*(reduceMotion?30:5));
     var a=reduceMotion?0:1, sx=Math.sin(bobPhase*Math.PI*0.5)*0.004*a, sy=Math.abs(Math.cos(bobPhase*Math.PI*0.5))*0.004*a, shake=grip<0.5&&!reduceMotion&&!settings.safe?(0.5-grip)*0.004*Math.sin(gt*23):0;
     var h=2*HAND.d*Math.tan(camera.fov*Math.PI/360);
     hand.position.set(HAND.x*h+sx+shake,HAND.y*h-sy-handDip*0.2,-HAND.d);
   }
+  function holdBeam(){ camera.add(beam); beam.position.set(-0.094,0.001,-0.36); beam.rotation.set(0,0,0); } // the light sits at the lens
   function loadHand(){
     if(location.protocol==='file:') return; // textures cannot be read from file://, so there is no hand there
     var L=new THREE.TextureLoader(), got=0, tex=['hand','hand_n'].map(function(n){ return L.load('assets/textures/'+n+'.webp',function(){ if(++got<2) return;
@@ -639,15 +657,15 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       m.renderOrder=10; m.frustumCulled=false; hand.add(m); handReady=true;
     }); });
   }
-  beam.position.set(-0.094,0.001,-0.36); loadHand(); // puts the light at the lens
+  holdBeam(); loadHand();
   flash.target.position.set(0,0,-1);
-  var flashOn=false, battery=1;
+  var flashOn=false, battery=1, hasFlash=true;
   var battMat=new THREE.MeshStandardMaterial({color:0x1a1a14,emissive:0x7dffa0,emissiveIntensity:0.9,roughness:0.6});
   var battGeo=new THREE.BoxGeometry(0.1,0.16,0.1);
   var picked=new Set();
   var noteGeo=new THREE.PlaneGeometry(0.3,0.22), noteMat=new THREE.MeshStandardMaterial({color:0xe9e2c4,emissive:0x2e2a14,roughness:0.9,side:THREE.DoubleSide});
   var waterGeo=new THREE.CylinderGeometry(0.035,0.042,0.22,8), waterMat=new THREE.MeshStandardMaterial({color:0xd8c680,emissive:0x5e4f1a,roughness:0.35,transparent:true,opacity:0.9});
-  var PICK_R={batt:0.7,note:1.0,water:0.8,fuse:0.9};
+  var PICK_R={batt:0.7,note:1.0,water:0.8,fuse:0.9,light:0.9};
   var fuseMat=new THREE.MeshStandardMaterial({color:0xe8a23a,emissive:0x6a3a08,emissiveIntensity:1.0,roughness:0.3,transparent:true,opacity:0.92}), fuseGeo=new THREE.CylinderGeometry(0.03,0.03,0.2,10);
   var itemLib=null, ITEM_MODEL={batt:['cell',0x7dffa0,0.4,1],water:['bottle',0xffdf9a,0.4,1],fuse:['fuse',0xffb060,0.9,1.25]}; // model, glow colour, glow, scale
   function makeItem(it,i,j){
@@ -655,9 +673,20 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(it.type==='note'){ m=new THREE.Mesh(noteGeo,noteMat); m.rotation.set(-Math.PI/2,0,a); m.position.y=it.y||0.02; }
     else if(it.type==='water'){ m=new THREE.Mesh(waterGeo,waterMat); m.position.y=0.11+(it.y||0); }
     else if(it.type==='fuse'){ m=new THREE.Mesh(fuseGeo,fuseMat); m.rotation.z=Math.PI/2; m.position.y=0.05+(it.y||0); }
+    else if(it.type==='light'){ m=lyingLight(); m.rotation.y=it.ry; m.position.y=0.045+(it.y||0); }
     else { m=new THREE.Mesh(battGeo,battMat); m.rotation.y=a; m.position.y=0.08+(it.y||0); }
     g.add(m); g.position.set(it.x,0,it.z); g.userData={type:it.type,y:it.y||0,a:a}; dressItem(g);
     return g;
+  }
+  var torchM=null;
+  function lyingLight(){ // the flashlight on the floor where you fell: barrel, head and lit lens, pointing along -z
+    torchM=torchM||[new THREE.MeshStandardMaterial({color:0x23231f,roughness:0.45,metalness:0.4}),new THREE.MeshBasicMaterial({color:0xfff2d0,toneMapped:false,fog:false}),
+      new THREE.SpriteMaterial({map:radial(32,[[0,'rgba(255,246,220,0.95)'],[0.12,'rgba(255,240,200,0.4)'],[1,'rgba(255,230,170,0)']]),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}),
+      new THREE.MeshBasicMaterial({map:radial(26,[[0,'rgba(255,240,200,0.75)'],[0.35,'rgba(255,226,170,0.34)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),
+      new THREE.CylinderGeometry(0.018,0.018,0.16,12).rotateX(Math.PI/2),new THREE.CylinderGeometry(0.022,0.034,0.06,14).rotateX(Math.PI/2),new THREE.CircleGeometry(0.029,16).rotateY(Math.PI)];
+    var g=new THREE.Group(), b=new THREE.Mesh(torchM[4],torchM[0]), h=new THREE.Mesh(torchM[5],torchM[0]), l=new THREE.Mesh(torchM[6],torchM[1]), halo=new THREE.Sprite(torchM[2]), pool=new THREE.Mesh(new THREE.PlaneGeometry(1.3,3.4).rotateX(-Math.PI/2),torchM[3]);
+    b.position.z=0.06; h.position.z=-0.05; l.position.z=-0.081; halo.position.set(0,0.03,-0.1); halo.scale.setScalar(0.6); pool.position.set(0,-0.03,-1.6); // a halo and a streak of light on the floor, so it can be seen from across a room
+    [b,h,l,halo,pool].forEach(function(o){ g.add(o); }); return g;
   }
   function dressItem(g){ // swaps the simple shape for its model once the models are in
     var k=ITEM_MODEL[g.userData.type]; if(!itemLib||!k) return;
@@ -755,7 +784,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(!A) return; var c=A.ctx, t=c.currentTime;
     var s=c.createBufferSource(); s.buffer=A.noise;
     var f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=360+Math.random()*180;
-    var g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(jog?0.22:0.15,t+0.01); g.gain.exponentialRampToValueAtTime(0.001,t+0.17);
+    var g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime((jog?0.22:0.15)*(has('quiet')?0.55:1),t+0.01); g.gain.exponentialRampToValueAtTime(0.001,t+0.17);
     var send=c.createGain(); send.gain.value=0.35;
     s.connect(f); f.connect(g); g.connect(A.master); g.connect(send); send.connect(A.rev);
     s.start(t,Math.random()); s.stop(t+0.22);
@@ -846,11 +875,11 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
 
   /* ---------- stats: Grip + Hydration, diegetic signals ---------- */
-  var grip=1, hydration=1, GRIP_FLOOR=0.03; // the floor holds until Phase 1b adds the Grip-zero blackout
+  var grip=1, hydration=1; // Grip at zero is the only death: see gripZero()
   var nearSmooth=0.6, litLevel=0.6, hbPhase=0, gt=0; // gt = game clock: only advances while playing
   var exited=false, capTimer=null;
   function clamp01(v){return v<0?0:(v>1?1:v);}
-  function gripDrain(v){grip=Math.max(GRIP_FLOOR,grip-v);}
+  function gripDrain(v){grip=Math.max(0,grip-v);}
   function gripGain(v){grip=Math.min(1,grip+v);}
   function caption(txt,ms){
     capEl.textContent=txt; capEl.style.opacity=1; clearTimeout(capTimer);
@@ -862,7 +891,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     nearSmooth+=(near-nearSmooth)*Math.min(1,dt/1.5);
     litLevel=Math.max(nearSmooth,(flashOn&&battery>0)?0.6:0);
     hydration=Math.max(0,hydration-dt/1500);                    // ~25 min from full to dry
-    if(litLevel<0.25) gripDrain(dt*0.0045*(0.25-litLevel)/0.25); // ~4 min of full dark to the floor
+    if(litLevel<0.25) gripDrain(dt*0.0045*(has('dark')?0.7:1)*(0.25-litLevel)/0.25); // ~4 min of full dark to a blackout
     else if(nearSmooth>0.5&&!occ.inView&&!figOn) gripGain(dt*0.006);
     if(hydration<=0) gripDrain(dt*0.003);
   }
@@ -915,10 +944,11 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     showNote(id,fresh); rustleSound(); emitNoise(pos.x,pos.z,5);
   }
   function collect(b){
-    b.m.visible=false; picked.add(b.key);
+    b.m.visible=false; picked.add(b.key); if(b.drop) undrop(b);
     if(b.it.type==='note') collectNote(b.it.id);
     else if(b.it.type==='water'){ hydration=Math.min(1,hydration+0.4); gripGain(0.08); sipSound(); caption('Almond water. Sweet, thin, faintly wrong. It helps.'); }
     else if(b.it.type==='fuse'){ story.hasFuse=true; pickSound(); emitNoise(pos.x,pos.z,14); say('Warm. Why is it warm?',3800,'you'); }
+    else if(b.it.type==='light'){ hasFlash=true; battery=Math.min(1,battery+b.it.charge); flashOn=true; holdBeam(); pickSound(); emitNoise(pos.x,pos.z,9); say('Still warm. Still on. As if I only just put it down.',4600,'you'); }
     else { battery=Math.min(1,battery+0.5); pickSound(); emitNoise(pos.x,pos.z,9); }
   }
   /* Writing is a restore with a cost: it spends "credit" earned by finding a new page, and you stand still, a little loud, head down. */
@@ -1218,6 +1248,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var w0=heap0[2]-heap0[0], d0=heap0[3]-heap0[1], inn=b[0]<1e8;
     return {box:inn?[24+((b[0]+b[2])-(heap0[0]+heap0[2]))/2,13.5+((b[1]+b[3])-(heap0[1]+heap0[3]))/2,2.3*((b[2]-b[0])/w0),2.3*((b[3]-b[1])/d0)]:null, out:now.filter(function(p){return !p.in;})};
   }
+  var chairFace=null; // after a blackout the desk chairs have all turned to look at the place where you fell
   var layoutRoot=new THREE.Group(), layoutPB=[], fx=null; scene.add(layoutRoot);
   function radial(cy,stops){ var c=mkCanvas(64,64), x=c.getContext('2d'), g=x.createRadialGradient(32,cy,cy===32?4:2,32,32,32); stops.forEach(function(q){ g.addColorStop(q[0],q[1]); }); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); }
   function makeFx(){ // materials and shapes shared by every rebuild
@@ -1239,7 +1270,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     function on(m,lx,lz){ return [m[1]+lx*Math.cos(m[3])+lz*Math.sin(m[3]),m[2]-lx*Math.sin(m[3])+lz*Math.cos(m[3])]; } // a spot on the model, turned with it
     MODELS.forEach(function(m,n){
       if(m.gone) return;
-      var L=lib[m[0]], o=m[4], y=o.y||0, mx=modelMatrix(L,m[1],y,m[2],m[3],o), h=halfExtents(L,mx), zone=zoneAtXZ(m[1],m[2]), q;
+      var L=lib[m[0]], o=m[4], y=o.y||0, turned=chairFace&&m[0]==='swivel'&&!o.heap&&!o.rz&&!edit.isOn(), mx=modelMatrix(L,m[1],y,m[2],turned?Math.atan2(chairFace.x-m[1],chairFace.z-m[2]):m[3],o), h=halfExtents(L,mx), zone=zoneAtXZ(m[1],m[2]), q;
       if(!o.ghost) solid([m[1],m[2],o.c?halfTurned(o.c,m,0):(o.r||h[0]),o.c?halfTurned(o.c,m,1):(o.r||h[1])]);
       if(!o.ghost&&zone!==8) shade.push([m[1],m[2],h[0],h[1]]);
       if(m[0]==='arclamp'){ v.set(-0.375,1.5,0).applyMatrix4(mx); part(fx.ball,fx.bulb,v.x,v.y,v.z); if(zone===4&&v.z<5) part(fx.plane,fx.glow,v.x,1.15,4.12,0,1.5,2.2); } // a pool of light on the wall it bows to (steady, never flickers)
@@ -1270,7 +1301,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     furniture.lib=lib; layoutFurniture();
     /* pickups, the phone, and the fuse socket */
     Object.keys(ITEM_MODEL).forEach(function(t){ var k=ITEM_MODEL[t], L=lib[k[0]]; L.glow=L.mat.clone(); L.glow.emissive.setHex(k[1]); L.glow.emissiveMap=L.mat.map; L.glow.emissiveIntensity=k[2]; });
-    itemLib=lib; chunks.forEach(function(rec){ rec.items.forEach(function(b){ dressItem(b.m); }); });
+    itemLib=lib; chunks.forEach(function(rec){ rec.items.forEach(function(b){ dressItem(b.m); }); }); drops.forEach(function(b){ dressItem(b.m); });
     phoneModelMat=lib.wallphone.mat;
     socketMesh.position.set(51.705,1.38,42); socketMesh.scale.set(0.02,0.05,0.05);
     fittedFuse=propMesh(lib.fuse,lib.fuse.glow); fittedFuse.matrix.premultiply(new THREE.Matrix4().makeRotationY(Math.PI/2)).premultiply(new THREE.Matrix4().makeTranslation(51.66,1.35,42)); fittedFuse.visible=story.fitted; scene.add(fittedFuse);
@@ -1328,7 +1359,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       if(figStare>figCfg.stare||fd<figCfg.minD){ figPhase=1; figP=0; humDip(); C.play({stoop:'reach',nofront:'face',level:'crawl'}[figWho],figWho==='stoop'?1.1:0.45); if(figWho==='level') C.acts.crawl.setEffectiveTimeScale(1.7); }
       else if(figT>figCfg.hold){ figPhase=2; figP=0; }
     } else if(figPhase===1){
-      figP+=dt; gripDrain(dt*0.012);
+      figP+=dt; gripDrain(dt*0.012*nerve());
       if(figWho==='nofront'){ ease=clamp01(figP/1.1); ease=ease*ease*(3-2*ease); fig.rotation.y=figRy+Math.PI*ease; } // the back turns out to have a face
       if(figWho==='level'&&fd>4.4){
         var sx=(pos.x-fig.position.x)/fd, sz=(pos.z-fig.position.z)/fd;
@@ -1358,11 +1389,11 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   }
   function levelExit(){
     exited=true; fadeEl.style.opacity=1; keys={};
-    var mins=Math.floor(gt/60), secs=('0'+Math.floor(gt%60)).slice(-2);
-    document.getElementById('exit-text').textContent='The stairs go further down than the building should allow. You have '+notebook.length+' of '+TOTAL_PAGES+' pages and have walked for '+mins+':'+secs+'. (Level 1 is next. Phase 1b: the perk choice goes here.)';
+    var walked=gt-runT0, mins=Math.floor(walked/60), secs=('0'+Math.floor(walked%60)).slice(-2);
+    document.getElementById('exit-text').textContent='The stairs go further down than the building should allow. You have '+notebook.length+' of '+TOTAL_PAGES+' pages, you walked for '+mins+':'+secs+', and you '+(falls?'blacked out '+(falls===1?'once':falls+' times'):'never let go')+'.';
     setTimeout(function(){
       if(document.pointerLockElement) document.exitPointerLock();
-      running=false; overlay.hidden=true; hud.hidden=true; exitEl.hidden=false;
+      running=false; overlay.hidden=true; hud.hidden=true; exitEl.hidden=false; showPerks(); exitEl.querySelector('.card').focus();
     },2600);
   }
 
@@ -1483,8 +1514,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       }
     }
     /* Grip: seeing it hurts, more so up close; being stalked hurts a little even unseen */
-    if(inView) gripDrain(dt*(0.006+0.016*(1-d/34))*(occ.state>0?1:0.4));
-    if(occ.state===2&&d<16) gripDrain(dt*0.003*(1-d/16));
+    if(inView) gripDrain(dt*(0.006+0.016*(1-d/34))*(occ.state>0?1:0.4)*nerve());
+    if(occ.state===2&&d<16) gripDrain(dt*0.003*(1-d/16)*nerve());
     if(inView&&!occ.wasSeen&&occ.state>0) humDip();
     occ.wasSeen=inView;
   }
@@ -1639,6 +1670,9 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     for(var zk in seenZone){ var sz=seenZone[zk], nm=ZONE_NAMES[zk]; if(nm&&sz[2]>2) g.fillText(nm,ox+sz[0]/sz[2]*cs,oy+sz[1]/sz[2]*cs); }
     g.strokeStyle='#f4efe0'; g.lineWidth=Math.max(2,cs/10);
     chalk.forEach(function(c){ var cx=ox+c.x/S*cs, cy=oy+c.z/S*cs, r2=cs*0.18; g.beginPath(); g.moveTo(cx-r2,cy-r2); g.lineTo(cx+r2,cy+r2); g.moveTo(cx+r2,cy-r2); g.lineTo(cx-r2,cy+r2); g.stroke(); });
+    g.strokeStyle=g.fillStyle='#a02818'; g.lineWidth=Math.max(1.5,cs/14); g.font='600 '+Math.max(8,Math.floor(cs*0.3))+'px monospace';
+    drops.forEach(function(d){ if(d.it.type!=='light'&&d.it.type!=='fuse') return; var dx=ox+d.it.x/S*cs, dy=oy+d.it.z/S*cs; // where you fell, ringed in the notebook
+      g.beginPath(); g.arc(dx,dy,cs*0.3,0,6.3); g.stroke(); if(d.it.type==='light') g.fillText('my light',dx,dy+cs*0.6); });
     var px=ox+pos.x/S*cs, py=oy+pos.z/S*cs, f=forward(), rr=cs*0.32;
     g.fillStyle='#a02818'; g.beginPath(); g.moveTo(px+f.x*rr*1.5,py+f.z*rr*1.5); g.lineTo(px-f.z*rr-f.x*rr,py+f.x*rr-f.z*rr); g.lineTo(px+f.z*rr-f.x*rr,py-f.x*rr-f.z*rr); g.closePath(); g.fill();
   }
@@ -1651,6 +1685,147 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     var m=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5),chalkMat); m.rotation.x=-Math.PI/2; m.position.set(pos.x,0.03,pos.z); scene.add(m);
     chalk.push({x:pos.x,z:pos.z}); chalkMeshes.push(m); scratchSound(); emitNoise(pos.x,pos.z,3);
     if(chalk.length===1) caption('A chalk X on the floor. It will still be there when you come back.',3500);
+  }
+
+  /* ---------- the loop: Grip zero, waking in a re-seeded wing, and the perk at the stairs ----------
+     Grip zero is the only death. You black out and wake under a working lamp in another part of the same level. You keep the notebook, map, chalk, perks and
+     anything already done (the power stays on). What was in your hands stays where you fell: the flashlight, still lit, and the fuse. Nothing can be lost for good. */
+  var PERKS={ // offered two at a time, never two of a kind. Steady Sprint and Cartographer wait for the levels where they do something
+    dark:{name:'Dark Adapt',kind:'light',does:'Grip drains 30% slower in the dark.'},
+    light:{name:'Light Discipline',kind:'light',does:'Your flashlight lasts a third longer, and only starts to stutter below 20% charge.'},
+    iron:{name:'Iron Grip',kind:'nerve',does:'Seeing it, or being followed by it, costs 40% less Grip.'},
+    wind:{name:'Second Wind',kind:'nerve',does:'Once per level, when Grip runs out, you stumble instead of blacking out.'},
+    quiet:{name:'Quiet Soles',kind:'sense',does:'Your footsteps carry 40% less far.'},
+    scav:{name:"Scavenger's Eye",kind:'sense',does:'Battery cells and almond water glint from across a room.'}};
+  var perks=[], offer=null, perkTaken=false, exits=0, windUsed=false, runT0=0, warned=false;
+  var down=null, knee=null, drops=[], dropRoot=new THREE.Group(), dropN=0; scene.add(dropRoot);
+  function has(p){ return perks.indexOf(p)>=0; }
+  function nerve(){ return has('iron')?0.6:1; }
+  function awake(){ return running&&!exited&&!down; }
+  function volume(v,sec){ if(!A) return; var g=A.master.gain, t=A.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v,t,sec/3); }
+  function hush(){ story.sayQ=[]; story.sayNext=gt; if(window.speechSynthesis) try{window.speechSynthesis.cancel();}catch(e){} }
+
+  function drop(it){ if(zoneAtXZ(it.x,it.z)===8) it.y=0.07; var m=makeItem(it,Math.floor(it.x/S),Math.floor(it.z/S)); dropRoot.add(m); drops.push({m:m,it:it,key:'drop'+(dropN++),drop:true}); }
+  function undrop(b){ dropRoot.remove(b.m); drops=drops.filter(function(d){return d!==b;}); }
+  function openYaw(x,z){ // the way with the longest clear view
+    var best=0, bd=-1; for(var k=0;k<16;k++){ var a=k*Math.PI/8, d=0.5; while(d<14&&!pointBlocked(x-Math.sin(a)*d,z-Math.cos(a)*d)) d+=0.5; if(d>bd){ bd=d; best=a; } } return best;
+  }
+  function beside(w,x,z,k){ // a reachable bit of floor within arm's length of where you fell
+    for(var n=0;n<10;n++){ var a=k+n*0.63, p=w.nearest(x+Math.cos(a)*1.1,z+Math.sin(a)*1.1,0.3); if(p&&lineClear(x,z,p.x,p.z)) return p; } return {x:x,z:z};
+  }
+  function layDown(w,x,z){
+    if(hasFlash){
+      var p=beside(w,x,z,0.4), ry=openYaw(p.x,p.z); drop({type:'light',x:p.x,z:p.z,ry:ry,charge:Math.max(battery,0.25)});
+      hasFlash=false; flashOn=false; battery=0; dropRoot.add(beam); beam.position.set(p.x,0.24,p.z); beam.rotation.set(0.05,ry,0,'YXZ'); flash.target.position.set(0,0,-1);
+    }
+    if(story.hasFuse){ story.hasFuse=false; var q=beside(w,x,z,3.4); drop({type:'fuse',x:q.x,z:q.z}); }
+  }
+  function reseed(){
+    wing++; seedW=wing*101+runSeed; surfU.shift.value.set(hash(wing,1,seedW),hash(wing,2,seedW));
+    Array.from(chunks.keys()).forEach(function(k){ dropChunk(chunks.get(k),k); }); lastChunk=''; pool.forEach(function(p){ p.key=null; }); events.length=0; nextAssign=0;
+  }
+  function scatter(w,wx,wz){ // cells and water you had not found move somewhere else; there is always at least one of each
+    ['batt','water'].forEach(function(type,ti){
+      var n=0; Object.keys(ITEMS).forEach(function(k){ if(ITEMS[k].type===type&&!picked.has(k)){ picked.add(k); if(!ITEMS[k].gone) n++; } });
+      drops.filter(function(d){return d.it.type===type;}).forEach(function(d){ undrop(d); n++; });
+      n=Math.max(1,n);
+      for(var k=0;k<200&&n>0;k++){
+        var x=hash(k,ti,31+seedW)*LW*S, z=hash(k,ti,32+seedW)*LH*S, zn=zoneAtXZ(x,z), it=itemAt(Math.floor(x/S),Math.floor(z/S)), p;
+        if(!zn||zn===6||(it&&!picked.has(Math.floor(x/S)+','+Math.floor(z/S)))||Math.hypot(x-wx,z-wz)<8) continue;
+        p=w.nearest(x,z,0.8); if(!p||drops.some(function(d){return Math.hypot(d.it.x-p.x,d.it.z-p.z)<6;})) continue;
+        drop({type:type,x:p.x,z:p.z}); n--;
+      }
+    });
+  }
+  function wakeSpot(w,fx,fz){ // under a lamp that works, well away from the fall, in another room if there is one
+    var c=[], fell=zoneAtXZ(fx,fz);
+    for(var i=0;i<LW;i++)for(var j=0;j<LH;j++){ var z=zoneAt(i,j);
+      if([1,2,3,7].indexOf(z)<0||!panelOn(i,j)||(poweredPanel(i,j)&&!powerOn)) continue;
+      var p=w.nearest((i+0.5)*S,(j+0.5)*S,1.4); if(p) c.push({x:p.x,z:p.z,far:Math.hypot(p.x-fx,p.z-fz)>18&&z!==fell,h:hash(i,j,33+seedW)}); }
+    c.sort(function(a,b){ return (b.far-a.far)||(a.h-b.h); });
+    return c[0]||{x:6,z:27};
+  }
+  function calm(){ // nothing follows you across a blackout
+    hideFigure(); figCfg={hold:45,minD:11,stare:0.7}; occG.visible=false;
+    occ.state=0; occ.interest=0; occ.watch=0; occ.retreat=0; occ.inView=occ.wasSeen=occ.los=false; occ.nextUp=gt+30; occ.x=pos.x<32?68:-4; occ.z=pos.z<30?64:-4; occ.lx=occ.x; occ.lz=occ.z;
+    dir.graceUntil=gt+40; dir.quietUntil=Math.max(dir.quietUntil,gt+90); dir.ambientSince=0;
+  }
+  function place(x,z,y){ pos.x=x; pos.z=z; yaw=y; pitch=0; writePitch=0; vx=vz=0; stepAcc=0; }
+
+  function checkGrip(){
+    if(grip>0.4) warned=false;
+    else if(grip<0.15&&!warned){ warned=true; say('Everything is getting further away. I need light.',4600,'you'); }
+    if(grip<=0) gripZero();
+  }
+  function gripZero(){
+    setWriting(false); mapOpen=false; hush(); thump(); humDip();
+    if(has('wind')&&!windUsed){ windUsed=true; grip=0.3; knee={t:0}; say('No. Get up. Get up.',3600,'you'); return; }
+    keys={}; vx=vz=0; falls++; story.hint=''; hintEl.style.opacity=0; noteEl.style.opacity=0;
+    down={phase:0,t:0,eye:1.7,roll:0}; caption('Your hands let go.',2600); volume(0.1,2.4);
+    fadeEl.style.transition='none'; // updateDown closes the view in one slow fade on the game clock: no flicker, so safe mode needs no branch
+  }
+  var FELL=['Somewhere above you, a hum goes on without you.','You are not asleep. You checked, last time.','It lets you keep the notebook. It wants you to keep writing.'];
+  function updateDown(dt){
+    var e; down.t+=dt;
+    fadeEl.style.opacity=(down.phase===0?Math.pow(clamp01(down.t/2.6),1.6):(down.phase===1?1:1-clamp01(down.t/2.8))).toFixed(3);
+    if(down.phase===0){
+      e=clamp01(down.t/2.2); e=e*e*(3-2*e); if(!reduceMotion){ down.eye=1.7-1.35*e; down.roll=0.42*e; }
+      if(down.t>2.8){ wakeElsewhere(); down={phase:1,t:0,eye:reduceMotion?1.7:0.5,roll:0}; caption(FELL[(falls-1)%FELL.length],3000); }
+    } else if(down.phase===1){
+      if(down.t>3.6){ down.phase=2; down.t=0; volume(0.9,3); }
+    } else {
+      e=clamp01(down.t/2.8); e=e*e*(3-2*e); if(!reduceMotion) down.eye=0.5+1.2*e;
+      if(down.t>2.8){ down=null; fadeEl.style.opacity=0; void fadeEl.offsetWidth; fadeEl.style.transition='';
+        say(falls===1?'This is not where I fell.':'Again. Somewhere else, again.',3600,'you');
+        if(!hasFlash) say('My light. I left it on the floor back there, still on.',4600,'you'); }
+    }
+  }
+  function wakeElsewhere(){
+    var w=edit.walkable(), fx=pos.x, fz=pos.z, p;
+    layDown(w,fx,fz); reseed(); p=wakeSpot(w,fx,fz); place(p.x,p.z,openYaw(p.x,p.z)); scatter(w,p.x,p.z);
+    grip=0.6; hydration=Math.max(hydration,0.5); warned=false; story.timers.forEach(function(q){ q.at+=20; });
+    chairFace={x:fx,z:fz}; if(furniture.ready) layoutFurniture();
+    calm();
+  }
+
+  function updateGlints(t){ // Scavenger's Eye: a soft glint over cells and water, hidden by walls, visible through the fog
+    if(!glintMat) glintMat=new THREE.SpriteMaterial({map:radial(32,[[0,'rgba(255,250,220,1)'],[0.16,'rgba(255,240,190,0.55)'],[1,'rgba(255,230,160,0)']]),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false});
+    glintMat.opacity=reduceMotion||settings.safe?0.6:0.6+0.25*Math.sin(t*1.7);
+    function lit(b){ if(b.it.type!=='batt'&&b.it.type!=='water') return; var d=Math.hypot(b.it.x-pos.x,b.it.z-pos.z);
+      if(!b.glint){ b.glint=new THREE.Sprite(glintMat); b.glint.position.y=0.22+(b.it.y||0); b.m.add(b.glint); }
+      b.glint.visible=d<18&&d>1; b.glint.scale.setScalar(0.12+0.022*d); }
+    chunks.forEach(function(rec){ rec.items.forEach(lit); }); drops.forEach(lit);
+  }
+  var glintMat=null;
+
+  function renderPerks(){ var ul=document.getElementById('pk'); ul.textContent=''; perks.forEach(function(id){ var li=document.createElement('li'); li.textContent=PERKS[id].name+'. '+PERKS[id].does; ul.appendChild(li); }); }
+  function showPerks(){
+    var list=document.getElementById('perk-list'), left=Object.keys(PERKS).filter(function(id){return !has(id);}); list.textContent=''; offer=null;
+    document.getElementById('perk-done').textContent='There is nothing built below this yet. Level 1, the garage, comes next.';
+    document.getElementById('exit-go').hidden=false;
+    if(perkTaken||!left.length){ document.getElementById('perk-ask').textContent=''; return; }
+    exits++; left.sort(function(a,b){ return hash(a.charCodeAt(0),exits,runSeed)-hash(b.charCodeAt(0),exits,runSeed); });
+    var second=left.slice(1).filter(function(id){return PERKS[id].kind!==PERKS[left[0]].kind;})[0]||left[1]; offer=second?[left[0],second]:[left[0]];
+    document.getElementById('perk-ask').textContent=offer.length>1?'The place has changed you to fit it. Keep one of these.':'The place has changed you to fit it. One thing is left to keep.';
+    document.getElementById('perk-done').textContent=''; document.getElementById('exit-go').hidden=true;
+    offer.forEach(function(id,n){ var b=document.createElement('button'), h=document.createElement('b'), d=document.createElement('span'); b.type='button'; b.setAttribute('aria-pressed','false'); b.dataset.perk=id;
+      h.textContent=PERKS[id].name; d.textContent=PERKS[id].does; b.appendChild(h); b.appendChild(d); b.addEventListener('click',function(){ takePerk(id); }); list.appendChild(b); });
+  }
+  function takePerk(id){
+    if(!offer||offer.indexOf(id)<0) return; offer=null; perkTaken=true; perks.push(id); renderPerks(); pickSound();
+    Array.prototype.forEach.call(document.querySelectorAll('#perk-list button'),function(b){ b.disabled=true; b.setAttribute('aria-pressed',String(b.dataset.perk===id)); });
+    document.getElementById('perk-done').textContent=PERKS[id].name+' is yours, and stays with you. There is nothing built below this yet: Level 1, the garage, comes next. Until then you can wake up again and try it.';
+    document.getElementById('exit-go').hidden=false; document.getElementById('exit-again').focus();
+  }
+  /* The level again from the mattress, re-seeded, with notebook, map, chalk and perks kept. */
+  function startOver(){
+    Object.assign(story,{t0:gt,zoneSeen:{},sayQ:[],sayNext:gt+3,phoneRinging:false,answered:false,hasFuse:false,fitted:false,fitT:0,fansOn:true,timers:[],beats:[],stairSaid:false,wakeHint:true,hint:''});
+    powerOn=false; powerLevel=0; socketMat.color.setHex(0xff3020); if(fittedFuse) fittedFuse.visible=false;
+    stair.unlocked=false; stair.open=0; stair.msgCool=0; stair.status.color.setHex(0xff3020);
+    drops.slice().forEach(undrop); picked.clear(); hasFlash=true; flashOn=false; battery=1; holdBeam();
+    grip=hydration=1; falls=0; windUsed=perkTaken=exited=warned=false; offer=null; down=knee=null; chairFace=null; runT0=gt; keys={};
+    reseed(); place(6,27,-Math.PI/2); if(furniture.ready) layoutFurniture(); calm(); hintEl.style.opacity=0; fadeIn();
+    say('The same mattress. The same shoes. I went down those stairs.',4800,'you');
   }
 
   /* ---------- opening cutscene (an optional video file; the game starts without it) ---------- */
@@ -1684,7 +1859,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   function setRunning(on){
     running=on; overlay.hidden=on; hud.hidden=!on;
     if(on){ hud.style.opacity=1; clearTimeout(hudTimer); hudTimer=setTimeout(function(){hud.style.opacity=0;},6000); }
-    else { enterBtn.textContent=started?'Resume':'Enter'; keys={}; if(started){ renderStats(); statusEl.textContent=battery<0.3?'The flashlight is failing. Find a battery cell on the floor.':''; } }
+    else { enterBtn.textContent=started?'Resume':'Enter'; keys={}; if(started){ renderStats(); statusEl.textContent=!hasFlash?'Your flashlight is lying where you fell. It is ringed on the map.':(battery<0.3?'The flashlight is failing. Find a battery cell on the floor.':''); } }
   }
   /* exact numbers live only here, on the pause card */
   function renderStats(){
@@ -1693,6 +1868,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       document.getElementById('b-'+r[0]).style.width=Math.round(r[1]*100)+'%';
       document.getElementById('s-'+r[0]).textContent=Math.round(r[1]*100)+'%';
     });
+    if(!hasFlash&&!battery) document.getElementById('s-chg').textContent='–';
     document.getElementById('dbgtxt').textContent=
       'Occupant: '+OCC_NAMES[occ.state]+' · interest '+occ.interest.toFixed(2)+' · '+Math.round(Math.hypot(occ.x-pos.x,occ.z-pos.z))+'m away\n'+
       'Director: budget '+dir.budget.toFixed(1)+' · quiet '+Math.max(0,Math.round(dir.quietUntil-gt))+'s · ambient since scare '+dir.ambientSince+'\n'+
@@ -1714,8 +1890,9 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     else if(!dragMode&&!exited){ if(intro.active){ intro.active=false; intro.done=true; introEl.hidden=true; try{introVid.pause();}catch(e){} } setRunning(false); }
   });
   document.getElementById('exit-back').addEventListener('click',function(){
-    exited=false; fadeEl.style.opacity=0; exitEl.hidden=true; stair.open=0; pos.x=SX0-7; pos.z=SZC; yaw=-Math.PI/2; pitch=0; enter();
+    exited=false; fadeEl.style.opacity=0; exitEl.hidden=true; stair.open=0; offer=null; pos.x=SX0-7; pos.z=SZC; yaw=-Math.PI/2; pitch=0; enter();
   });
+  document.getElementById('exit-again').addEventListener('click',function(){ startOver(); exitEl.hidden=true; enter(); });
   document.addEventListener('pointerlockerror',function(){ if(!running&&!intro.active){ dragMode=true; beginRun(); } });
   document.addEventListener('mousemove',function(e){
     if(!running) return;
@@ -1729,15 +1906,16 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   window.addEventListener('keydown',function(e){
     keys[e.code]=true;
     if(intro.active&&e.code==='Escape'){ finishIntro(); return; }
-    if(e.code==='KeyE'&&running&&!exited&&!e.repeat) interact();
-    if(e.code==='KeyM'&&running&&!exited){ mapOpen=true; }
-    if(e.code==='KeyC'&&running&&!exited&&!e.repeat) placeChalk();
-    if(e.code==='KeyF'&&running&&!exited){flashOn=!flashOn;emitNoise(pos.x,pos.z,6);}
-    if(e.code==='KeyN'&&running&&!exited&&!e.repeat) toggleWriting();
+    if(e.code==='KeyE'&&awake()&&!e.repeat) interact();
+    if(e.code==='KeyM'&&awake()){ mapOpen=true; }
+    if(e.code==='KeyC'&&awake()&&!e.repeat) placeChalk();
+    if(e.code==='KeyF'&&awake()){ if(hasFlash){flashOn=!flashOn;emitNoise(pos.x,pos.z,6);} else caption('Your hand closes on nothing. The light is where you fell.',3200); }
+    if(e.code==='KeyN'&&awake()&&!e.repeat) toggleWriting();
     if(e.code==='KeyP'||(e.code==='Escape'&&dragMode)){
       if(running){ if(document.pointerLockElement) document.exitPointerLock(); dragMode=dragMode; setRunning(false); }
       else if(started&&!exited){ enter(); }
     }
+    if(offer&&!exitEl.hidden&&(e.code==='Digit1'||e.code==='Digit2')) takePerk(offer[e.code==='Digit1'?0:1]);
     if(running&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>-1) e.preventDefault();
   });
   window.addEventListener('keyup',function(e){keys[e.code]=false; if(e.code==='KeyM') mapOpen=false;});
@@ -1764,6 +1942,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
   });
   document.getElementById('scare').addEventListener('click',function(){ statusEl.textContent=spawnFigure()?'Silhouette placed ahead. Look toward it and it will leave.':'No clear sight line from here. Turn toward the hall and try again.'; });
   document.getElementById('blackout').addEventListener('click',function(){ startBlackout(performance.now()/1000); statusEl.textContent='Lights going out ahead.'; });
+  document.getElementById('faint').addEventListener('click',function(){ grip=0; statusEl.textContent='Grip is at zero. Press '+(started?'Resume':'Enter')+' to black out.'; });
   document.getElementById('copy').addEventListener('click',function(){
     var txt=JSON.stringify({fog:settings.fog,flicker:settings.flicker,hum:settings.hum,warm:settings.warm,safe:settings.safe});
     statusEl.textContent=txt;
@@ -2021,12 +2200,12 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     function flatten(edOn){ chunks.forEach(function(rec){ rec.group.children.forEach(function(m){ if(m===rec.pmesh) m.visible=!edOn; else if(m.isInstancedMesh) m.scale.y=edOn?0.32:1; }); }); if(stair.group) stair.group.scale.y=edOn?0.32:1; }
     var was={};
     function open(){
-      if(on||running) return; on=true; ready=false; overlay.hidden=true; panel.hidden=false; was={fig:fig.visible,occ:occG.visible}; fig.visible=occG.visible=false; hintEl.style.opacity=0;
+      if(on||running) return; on=true; ready=false; overlay.hidden=true; panel.hidden=false; was={fig:fig.visible,occ:occG.visible}; fig.visible=occG.visible=dropRoot.visible=false; flash.intensity=0; hintEl.style.opacity=0; if(chairFace&&furniture.lib) layoutFurniture();
       dress(true); VIEWS.length&&go(32,31,78); view.yaw=0; view.tilt=1.02; say('Loading the furniture…'); updateAudio(0,false); dirty=1;
     }
     function close(){
       if(!on) return; if(op) revert(); if(needLayout) settle(); on=false; ready=false; sel=[]; hover=null; ptr={}; grab=null; keys={};
-      dress(false); flatten(false); fig.visible=was.fig; occG.visible=was.occ; panel.hidden=true; overlay.hidden=false; nextAssign=0; syncUI(); cullFurniture(); cardLine();
+      dress(false); flatten(false); fig.visible=was.fig; occG.visible=was.occ; dropRoot.visible=true; if(chairFace&&furniture.lib) layoutFurniture(); panel.hidden=true; overlay.hidden=false; nextAssign=0; syncUI(); cullFurniture(); cardLine();
     }
     function walkHere(){
       var w=walkable(), p=null; [3,8,20,60].some(function(r){ p=w.nearest(view.x,view.z,r); return p; });
@@ -2054,7 +2233,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
      ['ed-walk',walkHere],['ed-done',close],['ed-open',open]].forEach(function(q){ $(q[0]).addEventListener('click',q[1]); });
     cardLine();
     if(/[?&]edit\b/.test(location.search)) open();
-    return {isOn:function(){return on;}, frame:frame, open:open, close:close, edits:edits, check:check, blocked:function(){return blocked.slice();}, isReady:function(){return ready;}, view:view, go:go,
+    return {isOn:function(){return on;}, frame:frame, open:open, close:close, edits:edits, check:check, blocked:function(){return blocked.slice();}, isReady:function(){return ready;}, view:view, go:go, walkable:walkable,
       selected:function(){return sel.map(function(e){return e.id;});},
       screen:function(id){ var e=entryById[id], v=new THREE.Vector3(0,sizeOf(e)[1]/2,0).applyMatrix4(matrixOf(e)), r=canvas.getBoundingClientRect(); place(); v.project(cam); return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}; }};
   })();
@@ -2065,7 +2244,9 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     requestAnimationFrame(frame);
     var t=performance.now()/1000, dt=Math.min(0.05,t-last); last=t;
     if(edit.isOn()){ edit.frame(); return; }
-    var live=running&&!exited;
+    var live=awake();
+    if(down&&running) updateDown(dt);
+    if(knee){ knee.t+=dt; if(knee.t>1.8) knee=null; }
 
     if(live){
       gt+=dt;
@@ -2081,23 +2262,24 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       pos.x+=vx*dt; pos.z+=vz*dt; collide(pos,0.3); collide(pos,0.3);
       var speed=Math.hypot(vx,vz);
       stepAcc+=speed*dt; bobPhase+=speed*dt*(jog?2.0:2.3);
-      if(stepAcc>(jog?1.1:0.85)){stepAcc=0;stepSound(jog);emitNoise(pos.x,pos.z,12);}
+      if(stepAcc>(jog?1.1:0.85)){stepAcc=0;stepSound(jog);emitNoise(pos.x,pos.z,has('quiet')?7.2:12);}
       if(writing) updateWriting(dt,t);
       dirTick(dt,t);
     }
     var idle=!running&&!reduceMotion?Math.sin((t-t0)*0.25)*0.04:0;
     var bob=(running&&!reduceMotion)?Math.sin(bobPhase*Math.PI)*0.03:0;
     writePitch+=(((writing||mapOpen)?-0.8:0)-writePitch)*Math.min(1,dt*(reduceMotion?30:3));
-    camera.position.set(pos.x,1.7+bob,pos.z); camera.rotation.y=yaw+idle; camera.rotation.x=Math.max(-1.45,pitch+writePitch);
+    camera.position.set(pos.x,(down?down.eye:1.7-(knee&&!reduceMotion?0.8*Math.pow(Math.sin(knee.t/1.8*Math.PI),2):0))+bob,pos.z); camera.rotation.z=down?down.roll:0; camera.rotation.y=yaw+idle; camera.rotation.x=Math.max(-1.45,pitch+writePitch);
 
     updateHand(dt);
     /* flashlight: a resource tied to Grip. Below half Grip the beam wavers and the battery drains ~25% faster;
        below 45% it starts to stutter. Safe mode / reduced motion swap the stutter for a slow dim and the waver for a gentle sway. */
-    if(flashOn&&battery>0&&live){
-      battery=Math.max(0,battery-dt/240*(grip<0.5?1.25:1));
+    var warnAt=has('light')?0.2:0.3;
+    if(flashOn&&battery>0&&(live||(running&&down&&down.phase===0))){
+      battery=Math.max(0,battery-dt/240*(grip<0.5?1.25:1)*(has('light')?0.75:1));
       var fl=1;
-      if(battery<0.3){
-        var fr=battery/0.3;
+      if(battery<warnAt){
+        var fr=battery/warnAt;
         if(settings.safe) fl=0.5+0.5*fr;
         else fl=(Math.random()<0.1*(1-fr))?0.12:(0.8+0.2*fr);
       }
@@ -2111,7 +2293,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
       } else flash.target.position.set(0,0,-1);
       if(battery<=0){flashOn=false;thump();}
       flash.intensity=4.5*fl;
-    } else { flash.intensity=0; if(flashOn&&battery<=0) flashOn=false; }
+    } else if(!hasFlash) flash.intensity=3.6; // lying on the floor somewhere, still on
+    else { flash.intensity=0; if(flashOn&&battery<=0) flashOn=false; }
 
     if(live){
       chunks.forEach(function(rec){
@@ -2119,9 +2302,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
           if(b.m.visible&&Math.hypot(b.m.position.x-pos.x,b.m.position.z-pos.z)<PICK_R[b.it.type]) collect(b);
         });
       });
+      drops.slice().forEach(function(b){ if(Math.hypot(b.it.x-pos.x,b.it.z-pos.z)<PICK_R[b.it.type]) collect(b); });
     }
 
-    if(figOn){
+    if(figOn&&running){
       figT+=dt;
       var fx=fig.position.x-pos.x, fz=fig.position.z-pos.z, fd=Math.hypot(fx,fz), fw=forward();
       var dot=(fx*fw.x+fz*fw.z)/fd;
@@ -2137,7 +2321,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     if(t>nextAssign){assignLamps(pos.x,pos.z,t);nextAssign=t+0.25;}
     updatePanels(t);
     var near=updateLamps(t,dt);
-    if(live){ markVisited(); updateStory(t,dt); updateStats(dt,near); updateOccupant(t,dt); updateStair(t,dt); }
+    if(live){ checkGrip(); live=awake(); } // before anything can give Grip back
+    if(live){ markVisited(); updateStory(t,dt); updateStats(dt,near); updateOccupant(t,dt); updateStair(t,dt); if(has('scav')) updateGlints(t); }
     var mo=document.getElementById('mapov');
     if(mapOpen&&live){ mo.style.opacity=1; if(t>mapNext){ drawMap(document.getElementById('mapcv')); mapNext=t+0.2; } } else mo.style.opacity=0;
     var pd=updatePulse(dt);
@@ -2152,13 +2337,15 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     state:function(){return {grip:grip,hydration:hydration,battery:battery,notes:notebook.slice(),writeCredit:writeCredit,writing:writing,
       pos:{x:pos.x,z:pos.z},occ:{state:occ.state,interest:occ.interest,x:occ.x,z:occ.z,inView:occ.inView},
       dir:{budget:dir.budget,quietUntil:dir.quietUntil,ambientSince:dir.ambientSince,log:dir.log.slice()},
-      stair:{open:stair.open,unlocked:stair.unlocked},gt:gt,exited:exited,hasFuse:story.hasFuse,fitted:story.fitted,zone:zoneAtXZ(pos.x,pos.z)};},
+      stair:{open:stair.open,unlocked:stair.unlocked},gt:gt,exited:exited,hasFuse:story.hasFuse,fitted:story.fitted,zone:zoneAtXZ(pos.x,pos.z),
+      down:down&&down.phase,wing:wing,falls:falls,perks:perks.slice(),hasFlash:hasFlash,flashOn:flashOn,drops:drops.map(function(d){return {type:d.it.type,x:d.it.x,z:d.it.z};}),offer:offer&&offer.slice()};},
     set:function(o){ if('grip' in o) grip=o.grip; if('hydration' in o) hydration=o.hydration; if('battery' in o) battery=o.battery; if('flashOn' in o) flashOn=o.flashOn; },
     look:function(p){pitch=p;},
     models:function(){ var n=0,sw=0; chunks.forEach(function(r){r.items.forEach(function(b){ if(ITEM_MODEL[b.m.userData.type]){ n++; if(b.m.children[0].matrixAutoUpdate===false) sw++; } });}); return {hand:hand.visible,dip:handDip,pickups:n,swapped:sw,fuseShown:!!fittedFuse&&fittedFuse.visible}; },
     teleport:function(x,z,y){pos.x=x;pos.z=z; if(y!==undefined) yaw=y;},
     collectNote:collectNote, toggleWriting:toggleWriting,
     simDirector:function(sec){ var n=Math.round(sec/0.05); for(var k=0;k<n;k++){ gt+=0.05; dirTick(0.05,performance.now()/1000); } },
+    perk:function(id){ if(PERKS[id]&&!has(id)) perks.push(id); }, startOver:startOver, panelOn:panelOn, eye:function(){return {y:camera.position.y,roll:camera.rotation.z,fade:getComputedStyle(fadeEl).opacity,beam:beam.parent===camera,flash:flash.intensity};}, chairFace:function(){return chairFace;},
     dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC},
     story:story, interact:interact, zoneAt:zoneAt, zoneAtXZ:zoneAtXZ, LW:LW, LH:LH, wallEast:wallEast, wallNorth:wallNorth, pointBlocked:pointBlocked,
     power:function(){return {on:powerOn,level:powerLevel};}, visited:visited, chalk:chalk, placeChalk:placeChalk, drawMap:drawMap,

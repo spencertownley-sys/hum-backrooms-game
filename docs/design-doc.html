@@ -424,17 +424,109 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line)}
 </section>
 
 <section id="roadmap">
-  <div class="sec-head"><h2>Roadmap and next step</h2><span class="mono">What to build, in order, on real hardware</span></div>
-  <div class="rec">
-    <div class="mono">Engine reality check</div>
-    <h3>Stay in the browser for the slice. Defer Unreal.</h3>
-    <p>The original plan assumed an RTX-class PC for UE5. A mini PC with an integrated GPU and 16GB RAM won't run the UE5 editor usably, so the honest path is: build the whole vertical slice in Three.js (it's already started and runs anywhere, including this chat), and treat Godot as the step up for a desktop build — it runs fine on modest hardware and gets real shadows, SSAO, and volumetric light. UE5-grade "ultra realistic" becomes the port target for later, if a discrete-GPU machine ever joins the fleet. The design above doesn't change either way.</p>
+  <div class="sec-head"><h2>Phases</h2><span class="mono">From the first hall to release</span></div>
+  <p>Seven phases take Hum from a mood test to a finished game. Each one ends in something you can play and judge, and the next one waits until you have played it. Phases 0 to 2 were already in this plan. <strong>The split of Phases 3 to 5 is a proposal</strong>, so move levels between them if another order suits you.</p>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Phase</span>0</div>
+    <div class="lbody">
+      <h3>Mood</h3>
+      <p class="rule">Done. One endless hall, to find out whether the place is frightening with nothing in it.</p>
+      <div class="lgrid">
+        <div><h4>Built</h4><p>The walkable hall, the hum, flickering lamps, distant thumps.</p></div>
+        <div><h4>Locked</h4><p>Lamp colour, fog, flicker and hum levels. Walking only. A flashlight that runs on a battery.</p></div>
+      </div>
+    </div>
   </div>
-  <div class="cols" style="margin-top:1rem">
-    <div class="box"><span class="mono">Done</span><h3>Phase 0 · Mood</h3><ul><li>Walkable hall, hum, flicker, events.</li><li>Lamp language locked (header above).</li><li>Walk-only + battery flashlight live.</li></ul></div>
-    <div class="box"><span class="mono">Next · 2–3 sessions</span><h3>Phase 1a · Level 0 playable</h3><ul><li>Grip + Hydration with diegetic signals.</li><li>Notebook v1: collect notes, write to restore Grip.</li><li>Stairwell goal, three gating notes, level exit.</li><li>Occupant: Dormant/Curious/Stalking only.</li></ul></div>
-    <div class="box"><span class="mono">Then</span><h3>Phase 1b · The loop closes</h3><ul><li>Blackout death → re-seeded wake with notebook.</li><li>Tension director v1 with event budget.</li><li>First perk choice at the stairwell.</li></ul></div>
-    <div class="box"><span class="mono">After that</span><h3>Phase 2 · Descend</h3><ul><li>Level 1 Garage: echo noise model, hold breath, elevator set piece.</li><li>Level 2 Pipe Halls: heat, the scripted chase, run unlock.</li><li>Then evaluate: continue browser or move the project to Godot.</li></ul></div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Phase</span>1a</div>
+    <div class="lbody">
+      <h3>Level 0 playable</h3>
+      <p class="rule">Done, and grown well past the first plan.</p>
+      <div class="lgrid">
+        <div><h4>Built</h4><p>Grip and Hydration, the notebook, the Occupant's first three states, the tension director, the stairwell.</p></div>
+        <div><h4>Added since</h4><p>The small hand-built Level 0 with the fuse objective, the phone tape, the opening cutscene, furniture, three creatures, new surfaces and the room editor.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Phase</span>1b</div>
+    <div class="lbody">
+      <h3>The loop closes</h3>
+      <p class="rule">Built 22 Dec 2026, waiting for your playtest. Losing now means something, and leaving gives you something.</p>
+      <div class="lgrid">
+        <div><h4>Blackout</h4><p>At zero Grip you fall and wake under a lamp in another room. The notebook, map, chalk, perks and power stay. The flashlight and fuse lie where you fell, with the light still on.</p></div>
+        <div><h4>Re-seed</h4><p>Your room layout never changes. The lamps, stains, cells and water do, there are fewer working lamps after each of the first two falls, and the desk chairs have turned to face the place where you fell.</p></div>
+        <div><h4>First perk</h4><p>The stairs offer one of two. Six are in the pool. Steady Sprint and Cartographer wait for the levels where they matter.</p></div>
+        <div><h4>Done when</h4><p>You have blacked out by accident, walked back for your light, and hesitated over the perk.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Phase</span>2</div>
+    <div class="lbody">
+      <h3>Descend</h3>
+      <p class="rule">Next. Levels 1 and 2, the Garage and the Pipe Halls. The Occupant stops keeping its distance.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Prove the game works across levels: stairs that lead somewhere, a save, and a new rule on each floor.</p></div>
+        <div><h4>New mechanics</h4><p>Garage: echoing noise, crouch-walking, holding your breath, hiding, the radio, the elevator ride. Pipe Halls: heat and thirst, the scripted chase, running.</p></div>
+        <div><h4>Occupant</h4><p>Patrols and investigates in Level 1, then hunts in Level 2. Being caught costs Grip and your light or water. It never kills you.</p></div>
+        <div><h4>Done when</h4><p>One sitting goes from the mattress to the cistern hatch, and the chase works on your mini PC at 60 frames a second.</p></div>
+      </div>
+      <p style="margin-top:.8rem"><strong>Decision at the end of this phase:</strong> stay in the browser, or move to Godot before three more levels are built.</p>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Phase</span>3</div>
+    <div class="lbody">
+      <h3>The place lies</h3>
+      <p class="rule">Levels 3 and 4, the Pool Halls and the Hotel. You can no longer trust what you see or remember.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Turn the fear inward. Drain the great pool through four valves, then find room 000 among doors that change behind you.</p></div>
+        <div><h4>New mechanics</h4><p>Pools: wading, vaulting, late reflections, the hand-crank dynamo. Hotel: rooms that re-seed when unwatched, chalk that pins doors, the UV filter and the number code.</p></div>
+        <div><h4>Occupant</h4><p>Shows in reflections before it is in the room. In the Hotel it knocks, and copies sounds you made earlier.</p></div>
+        <div><h4>Done when</h4><p>A new player checks reflections without being told to, and solves room 000 using only their own notebook.</p></div>
+      </div>
+      <p style="margin-top:.8rem"><strong>Biggest risk:</strong> delayed reflections are expensive on integrated graphics. Test them in one small room before the level is designed around them.</p>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Phase</span>4</div>
+    <div class="lbody">
+      <h3>The Door</h3>
+      <p class="rule">Level 5, the Mall, and both endings. The story becomes complete.</p>
+      <div class="lgrid">
+        <div><h4>Goal</h4><p>Cross one vast dark atrium to a lit exit sign you can see from the first step.</p></div>
+        <div><h4>New mechanics</h4><p>None for the player. Charge, Grip, noise and running become one budget. The Occupant's last state, Breaking, arrives with the final chase.</p></div>
+        <div><h4>Story</h4><p>The full trail of notes across all six levels, the dental office ending, the desk ending, and new game plus.</p></div>
+        <div><h4>Done when</h4><p>Someone finishes the whole game in one run, and both endings can be reached by how they played.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="level">
+    <div class="depth"><span class="mono">Phase</span>5</div>
+    <div class="lbody">
+      <h3>Polish and release</h3>
+      <p class="rule">No new ideas. Make what exists fair, smooth and ready for strangers.</p>
+      <div class="lgrid">
+        <div><h4>Balance</h4><p>Outside playtesters, scarcity tuned level by level, scares that repeat too often cut or changed.</p></div>
+        <div><h4>Sound and voice</h4><p>A recorded voice in place of the browser's, and a sound pass on every level.</p></div>
+        <div><h4>Access</h4><p>Safe mode checked on every effect, remappable keys, controller support, caption size, graphics settings.</p></div>
+        <div><h4>Done when</h4><p>A stranger can find it, start it and finish it without help, on a store page or a public link.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rec" style="margin-top:1.4rem">
+    <div class="mono">Engine</div>
+    <h3>Stay in the browser through Phase 2</h3>
+    <p>Your mini PC has integrated graphics and 16GB of memory, which won't run the UE5 editor usably. The browser version already runs anywhere. Godot is the realistic step up for a desktop build, with real shadows and volumetric light, and the time to choose is after Phase 2, when two different levels have shown what the browser can take.</p>
   </div>
   <footer class="mono">Form GD-02 · Companion to Form GD-01 (concept review) · Edit freely</footer>
 </section>
