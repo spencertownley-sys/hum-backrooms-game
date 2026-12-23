@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bakes the wallpaper, carpet and ceiling textures for Level 0 into assets/textures/ (needs numpy and pillow).
+"""Bakes the wallpaper, carpet and ceiling textures for Level 0, and the concrete for Level 1, into assets/textures/ (needs numpy and pillow).
 
 usage: python3 tools/bake-surfaces.py [outdir]
 
@@ -144,5 +144,19 @@ def grime():
     save('grime', np.dstack([mott, np.clip(stain, 0, 1), runs]), 90)
 
 
+def concrete():
+    # poured and trowelled: pale cement, dark sand, air holes. Neutral grey, so floor, walls and ceiling can each tint it
+    sand = noise(.8) * .5 + noise(1.8) * .5; sweep = noise(3, 40) * .5 + noise(34, 2.5) * .5
+    im = Image.new('L', (N * 2, N * 2), 0); d = ImageDraw.Draw(im)
+    for _ in range(3400):  # small and even: anything that stands out in the tile comes round again every few metres, so stains and cracks are laid on in the game
+        x, y, r = rng.uniform(12, 2 * N - 12), rng.uniform(12, 2 * N - 12), min(4.2, rng.gamma(2.0, .7) + .7); d.ellipse([x - r, y - r * rng.uniform(.6, 1), x + r, y + r], int(rng.integers(90, 255)))
+    pits = np.asarray(im.resize((N, N), Image.LANCZOS), np.float32) / 255
+    h = sand * .30 + sweep * .35 - pits * 2.6
+    a = np.ones((N, N, 3), np.float32) * rgb('#8f8d82')
+    a *= (1 + sand * .055 + sweep * .022)[..., None]; a = mix(a, rgb('#c3c0b2'), step(noise(1.3), 1.5, 2.6) * .4); a = mix(a, rgb('#4a4840'), step(noise(1.5), 1.6, 2.7) * .5)
+    a = mix(a, rgb('#3b3a34'), np.clip(pits * .7, 0, .9))
+    save('concrete', a, 80); save('concrete_n', normal(h, .7), 82)
+
+
 os.makedirs(OUT, exist_ok=True)
-for f in (wallpaper, carpet, ceiling, grime): f()
+for f in (wallpaper, carpet, ceiling, grime, concrete): f()
