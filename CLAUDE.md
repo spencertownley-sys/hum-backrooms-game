@@ -25,6 +25,7 @@ Open-world 3D exploration horror set in the Backrooms. Ultra-realistic target lo
 - `assets/props/{sedan,van,tall,fallen}.glb` — cloth simulated over plain shapes by `tools/make-covers.py` (Blender's `bpy`); no source models. `concrete`/`concrete_n` are drawn last in `tools/bake-surfaces.py` so the approved Level 0 textures stay byte-identical.
 - `tests/test_garage.js` — headless test of Level 1 in three parts (`arrive`, `hunt`, `lift`); `__hum.garage.skip(s)` runs game time without waiting.
 - `tests/test_layout.js` — headless test of the layout editor with real mouse and key input.
+- `explore.html` — a separate page, not the game: a walkable low-detail blockout of all six levels in the look of the first build (drawn textures, boxes, fog, the hum), so the owner can judge the size and shape of levels before they are built. One file, no assets. `LEVELS` holds each level as zone rectangles, doors, per-zone looks (`def` + `zones`) and box props; Levels 0 and 1 copy the game's `ZR`/`DOORS` tables (copy them again if the game's change), Levels 2 to 5 are draft layouts matching the maps in the design doc. Light is worked out once per corner when a level loads (`bake`, the `bk` attribute); the only real light is the flashlight. No Occupant, stats or saves; Shift walks faster here only. `tests/test_explore.js [level]` checks every level (goals reachable, way down, pool valves, hotel door numbers) through `window.__ex`.
 
 ## Locked decisions — do not revisit without the owner asking
 
@@ -72,7 +73,7 @@ Phase 1b (blackout, re-seeded wake, first perk) and the first half of Phase 2 (L
 ## Dev workflow
 
 - Run locally: `python3 -m http.server` then open `http://localhost:8000` (pointer lock needs http(s) or localhost; `file://` falls back to drag-look).
-- Smoke test: `npm i -D playwright three@0.128.0 && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`. Then `node tests/test_level0.js`, `node tests/test_loop.js`, `node tests/test_layout.js` and `node tests/test_garage.js` must each end `all checks passed`. With `three` installed (or `THREE_JS=/path/to/three.min.js`) the tests serve Three locally and run offline. Software GL runs the game at a few fps and the game clock advances per frame, so tests wait on game state, never wall-clock.
+- Smoke test: `npm i -D playwright three@0.128.0 && npx playwright install chromium && node tests/test_hum.js` — must end with `pageerrors: []`. Then `node tests/test_level0.js`, `node tests/test_loop.js`, `node tests/test_layout.js`, `node tests/test_garage.js` and `node tests/test_explore.js` must each end `all checks passed`. With `three` installed (or `THREE_JS=/path/to/three.min.js`) the tests serve Three locally and run offline. Software GL runs the game at a few fps and the game clock advances per frame, so tests wait on game state, never wall-clock.
 - Keep the game a single self-contained `index.html` until it passes ~3000 lines; then split into ES modules with a trivial build (or import maps), never a heavy toolchain.
 - Three.js is pinned to r128 (`three.min.js`, global `THREE`). If upgrading, note r128 APIs in use: `outputEncoding`/`sRGBEncoding`, `CanvasTexture`, `InstancedMesh.setColorAt`.
 - Performance budget: 60fps on integrated graphics at 1080p. Test with the draw loop capped; prefer instancing and the light pool over more real lights.
