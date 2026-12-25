@@ -2832,6 +2832,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
     collectNote:collectNote, toggleWriting:toggleWriting,
     simDirector:function(sec){ var n=Math.round(sec/0.05); for(var k=0;k<n;k++){ gt+=0.05; dirTick(0.05,performance.now()/1000); } },
     perk:function(id){ if(PERKS[id]&&!has(id)) perks.push(id); }, startOver:startOver, panelOn:panelOn, eye:function(){return {y:camera.position.y,roll:camera.rotation.z,fade:getComputedStyle(fadeEl).opacity,beam:beam.parent===camera,flash:flash.intensity};}, chairFace:function(){return chairFace;},
+    /* for tools/export-ue5-level.js: every placement of this level as the game draws it (models stand on y=0; mx is the three.js world matrix without the file's own node transform) */
+    layout:function(){ var lib=furniture.lib; if(!lib) return null; return {phone:PHONE,panel:PANEL,H:H,TILE:TILE,start:{x:pos.x,z:pos.z,yaw:yaw},
+      models:MODELS.filter(function(m){ return !m.gone&&m.lv===level; }).map(function(m){ var L=lib[m[0]], o=m[4]; return {n:m[0],x:m[1],z:m[2],ry:m[3],o:o,size:L.size,mx:modelMatrix(L,m[1],o.y||0,m[2],m[3],o).elements.slice()}; }),
+      lamps:(function(){ var l=[]; for(var i=0;i<LW;i++) for(var j=0;j<LH;j++) if(panelOn(i,j)) l.push({i:i,j:j,type:panelType(i,j),turned:hash(i,j,6)>0.5,fuse:poweredPanel(i,j)}); return l; })()}; },
     dir:dir, occ:occ, settings:settings, itemAt:itemAt, S:S, stairCell:{i:SI,j:SJ,x0:SX0,zc:SZC},
     story:story, interact:interact, zoneAt:zoneAt, zoneAtXZ:zoneAtXZ, LW:LW, LH:LH, wallEast:wallEast, wallNorth:wallNorth, pointBlocked:pointBlocked,
     power:function(){return {on:powerOn,level:powerLevel};}, get visited(){return visited;}, get chalk(){return chalk;}, placeChalk:placeChalk, drawMap:drawMap,
