@@ -1,0 +1,103 @@
+{
+ "about": "Where each reference screenshot was taken, in Unreal units (cm). yaw 0 looks along +X, 90 along +Y. Field of view 72 degrees vertical. The dark wing shot has the flashlight on.",
+ "views": {
+  "break-room.jpg": {
+   "camera": [
+    1450,
+    4600,
+    170
+   ],
+   "yaw": -50.9,
+   "looking_at": [
+    2100,
+    3800
+   ],
+   "flashlight": false,
+   "zone": 3
+  },
+  "cubicle-farm-heap.jpg": {
+   "camera": [
+    1600,
+    2100,
+    170
+   ],
+   "yaw": -43.2,
+   "looking_at": [
+    2400,
+    1350
+   ],
+   "flashlight": false,
+   "zone": 2
+  },
+  "dark-wing-flashlight.jpg": {
+   "camera": [
+    3750,
+    1300,
+    170
+   ],
+   "yaw": -22.5,
+   "looking_at": [
+    5200,
+    700
+   ],
+   "flashlight": true,
+   "zone": 4
+  },
+  "flooded-room.jpg": {
+   "camera": [
+    600,
+    3750,
+    170
+   ],
+   "yaw": 90,
+   "looking_at": [
+    600,
+    5400
+   ],
+   "flashlight": false,
+   "zone": 8
+  },
+  "hub-east-stairwell.jpg": {
+   "camera": [
+    4200,
+    2800,
+    170
+   ],
+   "yaw": 4.8,
+   "looking_at": [
+    6000,
+    2950
+   ],
+   "flashlight": false,
+   "zone": 7
+  },
+  "hub-from-start.jpg": {
+   "camera": [
+    600,
+    2700,
+    170
+   ],
+   "yaw": 3.6,
+   "looking_at": [
+    3000,
+    2850
+   ],
+   "flashlight": false,
+   "zone": 1
+  },
+  "server-room.jpg": {
+   "camera": [
+    4270,
+    3300,
+    170
+   ],
+   "yaw": 90,
+   "looking_at": [
+    4270,
+    5000
+   ],
+   "flashlight": false,
+   "zone": 5
+  }
+ }
+}

@@ -1,0 +1,2114 @@
+{
+ "about": "Hum, Level 0 (the Offices), exported from the browser game by tools/export-ue5-level.js. Do not edit by hand; re-run the tool.",
+ "units": "Unreal: centimetres, Z up. Every loc is [X,Y,Z]; every size is the full [X,Y,Z] extent of a box centred on loc. X = game x*100, Y = game z*100, Z = game y*100.",
+ "rotation": "quat is [x,y,z,w] for unreal.Quat. yaw (degrees) is given too when the piece is only turned, not tipped.",
+ "bounds": {
+  "size": [6400, 6000, 300],
+  "cell": 400,
+  "ceiling_height": 300
+ },
+ "player": {
+  "start": [600, 2700, 0],
+  "start_yaw": 0,
+  "facing": "east (+X), down the hub corridor",
+  "eye_height": 170,
+  "walk_speed": 160,
+  "crouch_speed": 80,
+  "crouch_eye_height": 92,
+  "no_run": true,
+  "no_jump": true
+ },
+ "zones": [
+  {
+   "id": 1,
+   "name": "Wake room",
+   "min": [0, 2000, 0],
+   "max": [1200, 3600, 300]
+  },
+  {
+   "id": 7,
+   "name": "Hub corridor",
+   "min": [1200, 2400, 0],
+   "max": [6000, 3200, 300]
+  },
+  {
+   "id": 2,
+   "name": "Cubicle farm",
+   "min": [1200, 400, 0],
+   "max": [3600, 2400, 300]
+  },
+  {
+   "id": 4,
+   "name": "Dark wing",
+   "min": [3600, 400, 0],
+   "max": [5600, 2400, 300]
+  },
+  {
+   "id": 3,
+   "name": "Break room",
+   "min": [1200, 3200, 0],
+   "max": [2800, 5200, 300]
+  },
+  {
+   "id": 5,
+   "name": "Server room",
+   "min": [3600, 3200, 0],
+   "max": [5200, 5200, 300]
+  },
+  {
+   "id": 8,
+   "name": "Flooded room",
+   "min": [0, 3600, 0],
+   "max": [1200, 5600, 300]
+  },
+  {
+   "id": 6,
+   "name": "Stairwell",
+   "min": [6000, 2800, 0],
+   "max": [6400, 3200, 300]
+  }
+ ],
+ "doors": "Openings are a whole 4 m cell edge wide and full height (no door leaves), except the stairwell door. They are simply the gaps in walls[].",
+ "walls": [
+  {
+   "loc": [0, 2200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 2600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 3000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 3400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 3800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 4200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 4600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 5000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [0, 5400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [200, 2000, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [200, 3600, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [200, 5600, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [600, 2000, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [600, 5600, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1200, 600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 1000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 1400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 1800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1000, 2000, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1200, 2200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 3400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1000, 3600, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1200, 3800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 4200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 4600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 5000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1200, 5400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [1000, 5600, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1400, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1400, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1400, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1400, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1800, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [1800, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [2200, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [2200, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [2200, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [2600, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [2600, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [2600, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [2800, 3400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [2800, 3800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [2800, 4200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [2800, 4600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [2800, 5000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [2600, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3000, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3000, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3000, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3400, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3600, 600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 1000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 1400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 1800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 2200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3400, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3400, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3600, 3400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 3800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 4200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 4600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3600, 5000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [3800, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3800, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3800, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [3800, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [4200, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [4200, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [4600, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [4600, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [4600, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [4600, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5000, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5000, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5000, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5200, 3400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5200, 3800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5200, 4200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5200, 4600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5200, 5000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5000, 5200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5400, 400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5600, 600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5600, 1000, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5600, 1400, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5600, 1800, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5600, 2200, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5400, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5400, 3200, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [5800, 2400, 150],
+   "size": [420, 20, 300]
+  },
+  {
+   "loc": [6000, 2600, 150],
+   "size": [20, 420, 300]
+  },
+  {
+   "loc": [5800, 3200, 150],
+   "size": [420, 20, 300]
+  }
+ ],
+ "trim": {
+  "skirting": {
+   "height": 10,
+   "proud_of_wall": 1.4,
+   "colour": "#3a2c16"
+  },
+  "ceiling_angle": {
+   "height": 2.2,
+   "proud_of_wall": 2.2,
+   "colour": "#b8b092"
+  }
+ },
+ "ceiling_grid": {
+  "tile": 66.7,
+  "note": "Mineral-fibre tiles in a grid that starts at X=0,Y=0. Lamps replace two tiles side by side."
+ },
+ "lamps": [
+  {
+   "loc": [633.3, 2600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Wake room",
+   "behaviour": "dying"
+  },
+  {
+   "loc": [633.3, 4600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Flooded room",
+   "behaviour": "dying"
+  },
+  {
+   "loc": [1433.3, 600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [1433.3, 2200, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "buzzy"
+  },
+  {
+   "loc": [1400, 3033.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "buzzy"
+  },
+  {
+   "loc": [1433.3, 3800, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [1433.3, 4600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [1800, 1033.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [1800, 1833.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "buzzy"
+  },
+  {
+   "loc": [1800, 2633.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [1800, 3433.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [1833.3, 4200, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [1833.3, 5000, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [2233.3, 600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [2200, 1433.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "dying"
+  },
+  {
+   "loc": [2200, 3833.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [2233.3, 4600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [2633.3, 1800, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "dying"
+  },
+  {
+   "loc": [2633.3, 2600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "buzzy"
+  },
+  {
+   "loc": [2633.3, 3400, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [2600, 4233.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [2633.3, 5000, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Break room",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [3033.3, 600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "dying"
+  },
+  {
+   "loc": [3033.3, 1400, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [3033.3, 2200, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [3033.3, 3000, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [3400, 1833.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Cubicle farm",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [3400, 2633.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady"
+  },
+  {
+   "loc": [3800, 2633.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [3800, 3033.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [3833.3, 5000, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Server room",
+   "behaviour": "buzzy"
+  },
+  {
+   "loc": [4233.3, 2600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [4233.3, 3000, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [4233.3, 3800, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Server room",
+   "behaviour": "buzzy"
+  },
+  {
+   "loc": [4600, 2633.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [4633.3, 3000, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [4600, 4633.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Server room",
+   "behaviour": "buzzy"
+  },
+  {
+   "loc": [5000, 2633.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [5000, 3033.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [5400, 1433.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Dark wing",
+   "behaviour": "dying"
+  },
+  {
+   "loc": [5433.3, 2600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [5400, 3033.3, 300],
+   "size": [130.3, 63.7, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [5833.3, 2600, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  },
+  {
+   "loc": [5833.3, 3000, 300],
+   "size": [63.7, 130.3, 2.4],
+   "zone": "Hub corridor",
+   "behaviour": "steady",
+   "off_until_fuse": true
+  }
+ ],
+ "stairwell": {
+  "note": "A concrete box one cell big at the east end of the hub. Steel door on its west face, shut until the fuse is fitted. For the look test leave it shut.",
+  "concrete": [
+   {
+    "name": "east wall",
+    "loc": [6400, 3000, 150],
+    "size": [40, 440, 300]
+   },
+   {
+    "name": "south wall",
+    "loc": [6200, 3200, 150],
+    "size": [440, 40, 300]
+   },
+   {
+    "name": "north wall",
+    "loc": [6200, 2800, 150],
+    "size": [440, 40, 300]
+   },
+   {
+    "name": "door jamb north",
+    "loc": [6000, 2850, 150],
+    "size": [40, 100, 300]
+   },
+   {
+    "name": "door jamb south",
+    "loc": [6000, 3150, 150],
+    "size": [40, 100, 300]
+   },
+   {
+    "name": "lintel",
+    "loc": [6000, 3000, 280],
+    "size": [40, 200, 40]
+   }
+  ],
+  "door": {
+   "name": "steel door",
+   "loc": [5998, 3000, 130],
+   "size": [12, 200, 260]
+  },
+  "sign": {
+   "name": "green lit sign reading STAIRS, facing west",
+   "loc": [5979.4, 3000, 280],
+   "size": [1, 150, 37.5],
+   "colours": [
+    "#66ffa8",
+    "#04120a"
+   ]
+  },
+  "status_lamp": {
+   "name": "small red lamp on the south jamb",
+   "loc": [5979, 3150, 180],
+   "size": [5, 22, 22],
+   "colour": "#ff3020"
+  }
+ },
+ "water": {
+  "name": "ankle-deep still water filling the flooded room",
+  "loc": [600, 4600, 7],
+  "size": [1160, 1960, 0.1],
+  "colour": "#14201f",
+  "opacity": 0.72,
+  "roughness": 0.04
+ },
+ "exit_sign": {
+  "name": "green lit sign reading EXIT on the flooded room south wall, facing north. It points at a blank wall.",
+  "loc": [600, 5578, 245],
+  "size": [90, 1, 34],
+  "colours": [
+   "#5dff9a",
+   "#021a0a"
+  ]
+ },
+ "story_spots": {
+  "phone": [1240, 4100, 90],
+  "breaker_panel": [5180, 4200, 110]
+ },
+ "pickups": [
+  {
+   "type": "page",
+   "loc": [565.7, 3589, 0]
+  },
+  {
+   "type": "page",
+   "loc": [1360, 2140, 0]
+  },
+  {
+   "type": "almond water",
+   "mesh": "bottle",
+   "loc": [1400, 3600, 0]
+  },
+  {
+   "type": "page",
+   "loc": [1960, 4060, 0]
+  },
+  {
+   "type": "almond water",
+   "mesh": "bottle",
+   "loc": [2600, 5000, 0]
+  },
+  {
+   "type": "battery cell",
+   "mesh": "cell",
+   "loc": [3100, 700, 0]
+  },
+  {
+   "type": "battery cell",
+   "mesh": "cell",
+   "loc": [4900, 3500, 0]
+  },
+  {
+   "type": "fuse",
+   "mesh": "fuse",
+   "loc": [5300, 650, 0]
+  }
+ ],
+ "mesh_sizes": {
+  "mattress": [119, 238.3, 34],
+  "shoes": [23.7, 35.9, 13],
+  "desk": [122.5, 65.6, 76],
+  "swivel": [75.4, 73.1, 95],
+  "crt": [49.4, 54.3, 42],
+  "partition": [101.6, 48.1, 135],
+  "mug": [13, 8.7, 10],
+  "door": [99.7, 60.2, 212],
+  "wallphone": [17, 12.5, 36],
+  "rack": [71.9, 96.3, 210],
+  "breaker": [105.6, 67.3, 95],
+  "bedside": [46.1, 47.1, 55],
+  "filecab": [51.7, 83.7, 132],
+  "sofa": [186.2, 94.9, 80],
+  "chester": [174.3, 73.6, 78],
+  "bed": [151.1, 196.2, 120],
+  "bookcase": [97.1, 37.8, 190],
+  "tvbench": [130.2, 35.4, 55],
+  "table": [166.5, 94, 74],
+  "drawers": [53.1, 47.1, 120],
+  "nightstand": [63.6, 42.7, 60],
+  "armchair": [72.8, 77.2, 85],
+  "cabinet": [89, 48.2, 180],
+  "sofa2": [159.3, 71.5, 82],
+  "coffee": [131.3, 85.3, 36],
+  "egg": [79.9, 75.4, 115],
+  "wingback": [81.5, 74, 110],
+  "record": [63.6, 44.3, 95],
+  "rocker": [58.4, 72.7, 108],
+  "windsor": [49.3, 49.4, 92],
+  "stool": [40.4, 37.2, 75],
+  "wishbone": [54.2, 47.9, 78],
+  "ladder": [76.2, 10.1, 200],
+  "clock": [61.8, 37, 210],
+  "lamp": [19.2, 19.1, 60],
+  "dining": [48, 57.4, 86],
+  "mirror": [56.6, 4.2, 190],
+  "farmtable": [165.2, 70, 76],
+  "mannequin": [53.6, 72.8, 128],
+  "counter": [117, 71.1, 112],
+  "arclamp": [109.7, 35.5, 180]
+ },
+ "props": [
+  {
+   "mesh": "mattress",
+   "loc": [320, 2720, 0],
+   "quat": [0, 0, -0.06, 0.9982],
+   "yaw": -6.9,
+   "scale": [0.92, 0.92, 0.92],
+   "collide": true
+  },
+  {
+   "mesh": "shoes",
+   "loc": [208.7, 2694.5, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [1360, 2140, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [1443.6, 2076.5, 0],
+   "quat": [0, 0, -0.8958, 0.4445],
+   "yaw": -127.2,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [1360, 2140, 76],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [1400, 750, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [1490, 804, 0],
+   "quat": [0, 0, -0.4927, 0.8702],
+   "yaw": -59,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [1400, 750, 76],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [1400, 1150, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [1503, 1170.6, 0],
+   "quat": [0, 0, -0.634, 0.7733],
+   "yaw": -78.7,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [1400, 1150, 76],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [1400, 1550, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [1503, 1529.4, 0],
+   "quat": [0, 0, -0.7733, 0.634],
+   "yaw": -101.3,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [1400, 1550, 76],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [3400, 800, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [3308, 850.6, 0],
+   "quat": [0, 0, 0.509, 0.8608],
+   "yaw": 61.2,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [3400, 800, 76],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [3400, 1200, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [3296.2, 1215.6, 0],
+   "quat": [0, 0, 0.6526, 0.7577],
+   "yaw": 81.5,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [3400, 1200, 76],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [3400, 1600, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [3298.1, 1574.5, 0],
+   "quat": [0, 0, 0.7882, 0.6154],
+   "yaw": 104,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [3400, 1600, 76],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [3400, 2000, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [3286.3, 1982.3, 31.8],
+   "quat": [-0.5828, 0.3163, -0.6579, -0.357],
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [3400, 2000, 76],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [1800, 570, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [1864, 653.2, 0],
+   "quat": [0, 0, -0.322, 0.9467],
+   "yaw": -37.6,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [1800, 570, 76],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [2400, 570, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [2400, 675, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [2400, 570, 76],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [3000, 570, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [2936, 653.2, 0],
+   "quat": [0, 0, 0.322, 0.9467],
+   "yaw": 37.6,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [3000, 570, 76],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [2850, 2180, 0],
+   "quat": [0, 0, -1, 0],
+   "yaw": 180,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [2800, 2087.7, 0],
+   "quat": [0, 0, -0.9693, -0.2459],
+   "yaw": 151.5,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [2850, 2180, 76],
+   "quat": [0, 0, -1, 0],
+   "yaw": 180,
+   "collide": false
+  },
+  {
+   "mesh": "desk",
+   "loc": [3200, 2180, 0],
+   "quat": [0, 0, -1, 0],
+   "yaw": 180,
+   "collide": true
+  },
+  {
+   "mesh": "swivel",
+   "loc": [3127.1, 2104.4, 0],
+   "quat": [0, 0, -0.9274, -0.3742],
+   "yaw": 136.1,
+   "collide": true
+  },
+  {
+   "mesh": "crt",
+   "loc": [3200, 2180, 76],
+   "quat": [0, 0, -1, 0],
+   "yaw": 180,
+   "collide": false
+  },
+  {
+   "mesh": "partition",
+   "loc": [1798, 1000, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [1900, 1000, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2002, 1000, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2798, 1000, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2900, 1000, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [3002, 1000, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [1798, 1700, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [1900, 1700, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2002, 1700, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2798, 1700, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2900, 1700, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [3002, 1700, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2400, 2098, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2400, 2200, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "partition",
+   "loc": [2400, 2302, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "mug",
+   "loc": [1890, 3835, 76],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [1927, 3885, 76],
+   "quat": [0, 0, -0.7513, 0.66],
+   "yaw": -97.4,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [1964, 3835, 76],
+   "quat": [0, 0, -0.9917, -0.1288],
+   "yaw": -194.8,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2001, 3885, 76],
+   "quat": [0, 0, 0.5577, 0.8301],
+   "yaw": -292.2,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2038, 3835, 76],
+   "quat": [0, 0, -0.2555, 0.9668],
+   "yaw": -389.6,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2075, 3885, 76],
+   "quat": [0, 0, -0.895, 0.4461],
+   "yaw": -487,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2112, 3835, 76],
+   "quat": [0, 0, -0.9258, -0.378],
+   "yaw": -584.4,
+   "collide": false
+  },
+  {
+   "mesh": "door",
+   "loc": [2240, 4660, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "mug",
+   "loc": [2390, 4660, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2354.9, 4756.4, 0],
+   "quat": [0, 0, -0.8674, 0.4976],
+   "yaw": -120.3,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2266.1, 4807.7, 0],
+   "quat": [0, 0, 0.8632, 0.5048],
+   "yaw": -240.6,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2165, 4789.9, 0],
+   "quat": [0, 0, -0.0084, 1],
+   "yaw": -361,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2099.1, 4711.3, 0],
+   "quat": [0, 0, -0.8716, 0.4903],
+   "yaw": -481.3,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2099, 4608.7, 0],
+   "quat": [0, 0, 0.8589, 0.5121],
+   "yaw": -601.6,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2165, 4530.1, 0],
+   "quat": [0, 0, -0.0168, 0.9999],
+   "yaw": -721.9,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2266, 4512.3, 0],
+   "quat": [0, 0, -0.8757, 0.4829],
+   "yaw": -842.2,
+   "collide": false
+  },
+  {
+   "mesh": "mug",
+   "loc": [2354.9, 4563.6, 0],
+   "quat": [0, 0, 0.8546, 0.5193],
+   "yaw": -962.6,
+   "collide": false
+  },
+  {
+   "mesh": "wallphone",
+   "loc": [1216.5, 4100, 120],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": false,
+   "story": "The phone stays here. The story rings it from this wall."
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 3500, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 3700, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 3900, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 4100, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 4300, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 4500, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 4700, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [3850, 4900, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 3500, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 3700, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 3900, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 4100, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 4300, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 4500, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 4700, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4150, 4900, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 3500, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 3700, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 3900, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 4100, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 4300, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 4500, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 4700, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [4700, 4900, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 3500, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 3700, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 3900, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 4100, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 4300, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 4500, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 4700, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "rack",
+   "loc": [5050, 4900, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "scale": [1.2, 0.8, 1],
+   "collide": true
+  },
+  {
+   "mesh": "breaker",
+   "loc": [5156.4, 4192, 90],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": false,
+   "story": "The breaker panel stays here. The fuse is fitted at this spot."
+  },
+  {
+   "mesh": "bedside",
+   "loc": [210, 2640, 0],
+   "quat": [0, 0, -0.0998, 0.995],
+   "yaw": -11.5,
+   "collide": true
+  },
+  {
+   "mesh": "filecab",
+   "loc": [1253, 1730, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "filecab",
+   "loc": [1253, 1784, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "filecab",
+   "loc": [1253, 1838, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "sofa",
+   "loc": [2304.2, 1467.3, 0.3],
+   "quat": [0.0148, -0.0581, 0.247, 0.9672],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "chester",
+   "loc": [2505.1, 1457, 0.6],
+   "quat": [0.0862, 0.0255, -0.2907, 0.9526],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "bed",
+   "loc": [2408.5, 1248.5, 19],
+   "quat": [-0.0641, -0.266, -0.9448, 0.1804],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "bookcase",
+   "loc": [2321.6, 1288.6, 5],
+   "quat": [-0.3367, -0.3118, 0.5557, 0.6932],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "tvbench",
+   "loc": [2551.2, 1279.1, 13.8],
+   "quat": [-0.2565, -0.0645, -0.7698, 0.5809],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "table",
+   "loc": [2340.7, 1192.9, 84.8],
+   "quat": [-0.9558, 0.1714, 0.0522, 0.2329],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "drawers",
+   "loc": [2509.9, 1328.5, 14.7],
+   "quat": [-0.561, 0.2397, -0.3698, 0.7007],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "nightstand",
+   "loc": [2223, 1418.6, 1.3],
+   "quat": [0.1171, -0.0929, 0.7745, 0.6146],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "armchair",
+   "loc": [2417.5, 1552.5, 16.2],
+   "quat": [0.4316, -0.0667, -0.0667, 0.8971],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "cabinet",
+   "loc": [2443, 1276.7, 14.3],
+   "quat": [-0.2086, 0.4503, -0.8478, 0.187],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "desk",
+   "loc": [2418.5, 1410.8, 148.1],
+   "quat": [-0.9721, 0.1298, 0.072, 0.1819],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "sofa2",
+   "loc": [2348.8, 1352, 84.2],
+   "quat": [-0.2244, 0.0308, -0.8053, 0.548],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "coffee",
+   "loc": [2491.1, 1372.2, 110.9],
+   "quat": [-0.403, -0.0447, -0.3619, 0.8394],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "egg",
+   "loc": [2461, 1323.8, 96],
+   "quat": [0.009, 0.3095, -0.6493, 0.6946],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "wingback",
+   "loc": [2310.7, 1457.4, 85.5],
+   "quat": [0.2938, -0.0977, 0.2794, 0.9089],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "record",
+   "loc": [2321.3, 1267.7, 85.7],
+   "quat": [0.2415, 0.0414, -0.8502, -0.466],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "rocker",
+   "loc": [2486.7, 1413.8, 154.9],
+   "quat": [0.1879, -0.3861, -0.3202, 0.8444],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "windsor",
+   "loc": [2285.6, 1352.7, 184.1],
+   "quat": [-0.3493, 0.5508, -0.6714, 0.3518],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "stool",
+   "loc": [2546.7, 1396.8, 110.6],
+   "quat": [-0.5122, -0.2823, 0.1241, 0.8016],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "wishbone",
+   "loc": [2443.4, 1306.7, 210.1],
+   "quat": [-0.2325, -0.8467, 0.4785, -0.0039],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "ladder",
+   "loc": [2304.4, 1517.6, 66.3],
+   "quat": [0.3895, -0.0677, 0.1649, 0.9036],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "clock",
+   "loc": [2385.5, 1388.9, 82.6],
+   "quat": [0.0565, 0.4729, -0.4526, 0.7539],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "lamp",
+   "loc": [2366.9, 1415.6, 149.6],
+   "quat": [-0.4155, -0.2661, 0.1285, 0.8602],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "bedside",
+   "loc": [2342.9, 1379.7, 181.9],
+   "quat": [-0.814, 0.4355, -0.0685, 0.3783],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "dining",
+   "loc": [2392.5, 1348.8, 178.1],
+   "quat": [-0.0199, 0.0251, -0.2235, 0.9742],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "mirror",
+   "loc": [2613.1, 1483.1, -0.1],
+   "quat": [0.1795, -0.1408, -0.4335, 0.8718],
+   "collide": false,
+   "heap": true
+  },
+  {
+   "mesh": "farmtable",
+   "loc": [2000, 3860, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "scale": [1.6, 1.25, 1],
+   "collide": true
+  },
+  {
+   "mesh": "dining",
+   "loc": [1905, 3775, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "wishbone",
+   "loc": [2000, 3775, 0],
+   "quat": [0, 0, -0.025, 0.9997],
+   "yaw": -2.9,
+   "collide": true
+  },
+  {
+   "mesh": "dining",
+   "loc": [2095, 3772, 0],
+   "quat": [0, 0, 0.04, 0.9992],
+   "yaw": 4.6,
+   "collide": true
+  },
+  {
+   "mesh": "windsor",
+   "loc": [1905, 3950, 0],
+   "quat": [0, 0, -1, 0],
+   "yaw": -180,
+   "collide": true
+  },
+  {
+   "mesh": "dining",
+   "loc": [2000, 3945, 0],
+   "quat": [0, 0, -1, 0],
+   "yaw": -180,
+   "collide": true
+  },
+  {
+   "mesh": "wishbone",
+   "loc": [2110, 3985, 0],
+   "quat": [0, 0, -0.9689, -0.2474],
+   "yaw": -208.6,
+   "collide": true
+  },
+  {
+   "mesh": "wingback",
+   "loc": [1795, 3860, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "egg",
+   "loc": [2690, 5090, 0],
+   "quat": [0, 0, -0.3827, 0.9239],
+   "yaw": -45,
+   "collide": true
+  },
+  {
+   "mesh": "record",
+   "loc": [2760, 4150, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "stool",
+   "loc": [1345, 4460, 0],
+   "quat": [0, 0, 0, 1],
+   "yaw": 0,
+   "collide": true
+  },
+  {
+   "mesh": "stool",
+   "loc": [1345, 4580, 0],
+   "quat": [0, 0, -0.4794, 0.8776],
+   "yaw": -57.3,
+   "collide": true
+  },
+  {
+   "mesh": "stool",
+   "loc": [1345, 4700, 0],
+   "quat": [0, 0, -0.8415, 0.5403],
+   "yaw": -114.6,
+   "collide": true
+  },
+  {
+   "mesh": "mannequin",
+   "loc": [2000, 3928, 3],
+   "quat": [0, 0, -1, 0],
+   "yaw": -180,
+   "scale": [1.12, 1.12, 1.12],
+   "collide": false
+  },
+  {
+   "mesh": "counter",
+   "loc": [1246, 4455, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "counter",
+   "loc": [1246, 4572, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "counter",
+   "loc": [1246, 4689, 0],
+   "quat": [0, 0, -0.7071, 0.7071],
+   "yaw": -90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [3820, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [3965, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [4110, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [4255, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [4400, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [4545, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [4690, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [4835, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [4980, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [5125, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [5270, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "arclamp",
+   "loc": [5415, 472, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "clock",
+   "loc": [5565, 1400, 0],
+   "quat": [0, 0, 0.7071, 0.7071],
+   "yaw": 90,
+   "collide": true
+  },
+  {
+   "mesh": "wingback",
+   "loc": [627.9, 5327.2, 0],
+   "quat": [0, 0, -0.0009, 1],
+   "yaw": -360.1,
+   "collide": true
+  },
+  {
+   "mesh": "bookcase",
+   "loc": [45, 4195.3, 0.1],
+   "quat": [-0.0177, -0.0177, -0.7069, 0.7069],
+   "collide": true
+  }
+ ]
+}
